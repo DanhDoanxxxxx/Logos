@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOGOS v3.6.0 — Trình kiểm thử trình duyệt (Không cần Node.js)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #171717; line-height: 1.55; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    .summary { padding: 12px 14px; border-radius: 8px; font-weight: 600; margin-bottom: 14px; }
+    .summary.ok { background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
+    .summary.err { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+    pre { background: #FAFAFA; border: 1px solid #E4E4E7; border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>LOGOS v3.6.0 — Bộ kiểm thử lõi &amp; giao diện trên trình duyệt</h1>
+  <div id="summary" class="summary">Đang chạy kiểm thử...</div>
+  <pre id="log"></pre>
+
+  <script src="../js/data/core.js"></script>
+  <script src="../js/data/lessons.js"></script>
+  <script src="../js/data/heritage.js"></script>
+  <script src="../js/data/logic-lab.js"></script>
+  <script src="../js/data/library-recall.js"></script>
+  <script src="../js/core/store.js"></script>
+  <script src="../js/core/logic-engine.js"></script>
+  <script src="../js/core/ai-tutor.js"></script>
+  <script src="../js/ui/shell.js"></script>
+  <script src="../js/ui/views-learn.js"></script>
+  <script src="../js/ui/view-heritage.js"></script>
+  <script src="../js/ui/view-logic.js"></script>
+  <script src="../js/ui/view-lab.js"></script>
+  <script src="../js/ui/views-review.js"></script>
+
+  <script>
+  (async function runBrowserSuite() {
+    const lines = [];
+    let pass = 0, fail = 0;
+    const ok = (cond, msg) => {
+      if (cond) pass++;
+      else { fail++; lines.push('  ✗ ' + msg); }
+    };
+    const flushLog = () => { document.getElementById('log').textContent = lines.join('\n'); };
+    const section = (t) => { lines.push('• ' + t); flushLog(); };
+
+    // Backup user's real localStorage & sessionStorage so running tests never clobbers real progress
+    const savedLocal = (() => { try { return localStorage.getItem(STORE.KEY); } catch (e) { return null; } })();
+    const savedApiKey = AI_TUTOR.getApiKey();
+    const savedModel = AI_TUTOR.getModel();
+    const savedProvider = AI_TUTOR.getProvider();
+    const savedEndpoint = AI_TUTOR.getEndpoint();
+    const savedSessOnly = AI_TUTOR.isSessionOnly();
+    const origFetch = window.fetch;
+    const origToast = UI.toast;
+    const origIdbPut = STORE.idbPut;
+    STORE.idbPut = () => Promise.resolve(true);
+    UI.toast = () => {};
+
+    try {
+      STORE.load();
+
+      section('1. Tam đoạn luận (256 mô hình) & Venn ∃');
+      let b = 0, a = 0, c = 0;
+      for (let f = 1; f <= 4; f++) for (const x of 'AEIO') for (const y of 'AEIO') for (const z of 'AEIO') {
+        const r = LOGIC.evaluateSyllogism(x, y, z, f);
+        if (r.boolValid) b++; if (r.arisValid) a++; if (r.conditionalOnly) c++;
+      }
+      ok(b === 15, `Boole hợp lệ = 15 (được ${b})`);
+      ok(a === 24, `Aristotle hợp lệ = 24 (được ${a})`);
+      ok(c === 9, `Có điều kiện = 9 (được ${c})`);
+      const darii = LOGIC.evaluateSyllogism('A', 'I', 'I', 1);
+      ok(darii.boolValid && darii.existentialForced.has(7) && LOGIC.renderVennSVG(darii, 'S', 'M', 'P').includes('∃'), 'Darii AII-1 hiển thị dấu tồn tại ∃');
+
+      section('2. Parser biểu thức, Tương đương ≡ & Chặn đầu vào cực đoan');
+      const V = (p, q) => LOGIC.evaluateCustom(p, q);
+      ok(V('P -> Q', 'Q -> P').valid === false, 'Khẳng định hệ quả không hợp lệ');
+      ok(V('P -> Q\nP', 'Q').valid === true, 'Modus Ponens hợp lệ');
+      ok(V('!P || Q', 'P -> Q').isEquivalent === true, '¬P ∨ Q ≡ P → Q');
+      ok(V('P -> Q', '¬Q -> ¬P').isEquivalent === true, 'Phản đảo tương đương logic');
+      ok(V('P', 'P ∨ Q').valid === true && V('P', 'P ∨ Q').isEquivalent === false, 'P ⊢ P ∨ Q hợp lệ nhưng không tương đương');
+      ok(V('P ^ ~P', 'Q').contradictoryPremises === true, 'Nhận diện tiền đề mâu thuẫn');
+      ok(V('', 'P v ¬P').tautologyConclusion === true, '0 tiền đề: hằng đúng');
+      ok(V('', 'P & ¬P').contradictionConclusion === true, '0 tiền đề: hằng sai');
+      let longErr = false; try { LOGIC.parseExpr('P & '.repeat(200) + 'Q'); } catch (e) { longErr = true; }
+      ok(longErr, 'Chặn biểu thức > 500 ký tự');
+      let deepErr = false; try { LOGIC.parseExpr('('.repeat(40) + 'P' + ')'.repeat(40)); } catch (e) { deepErr = true; }
+      ok(deepErr, 'Chặn lồng ngoặc > 32 lớp');
+      for (const f of DATA.LOGIC_FORMS) {
+        ok((LOGIC.evaluate(f.id).counterRows.length === 0) === !!f.valid, `Logic form ${f.id} khớp bảng chân trị`);
+      }
+
+      section('3. Toàn vẹn dữ liệu & Đồ thị SVG không chồng lấn');
+      const cid = DATA.CONCEPTS.map(x => x.id);
+      ok(new Set(cid).size === cid.length, 'Không trùng ID khái niệm');
+      ok(DATA.CONCEPTS.every(x => hasOwnKey(DATA.LESSONS, x.lessonId) && (x.links || []).every(t => cid.includes(t) && t !== x.id)), 'Mọi liên kết khái niệm và bài học hợp lệ');
+      ok(new Set(DATA.RECALL_DECK.map(x => x.id)).size === DATA.RECALL_DECK.length, 'Không trùng ID thẻ Recall');
+      ok(DATA.LAB_SCENARIOS.length >= 30, `Tổng tình huống Lab >= 30 (${DATA.LAB_SCENARIOS.length})`);
+      ok(Object.keys(DATA.HERITAGE_PROFILES).length >= 10, 'Đủ >= 10 hồ sơ Di sản');
+      UI.libViewMode = 'graph'; UI.libCat = 'Tất cả'; UI.libSearch = '';
+      const kgHtml = UI.renderKnowledgeGraph();
+      const coords = [];
+      const re = /<circle cx="(\d+(?:\.\d+)?)" cy="(\d+(?:\.\d+)?)" r="(\d+(?:\.\d+)?)"/g;
+      let cm; while ((cm = re.exec(kgHtml)) !== null) coords.push({ x: +cm[1], y: +cm[2] });
+      let minDist = Infinity;
+      for (let i = 0; i < coords.length; i++) for (let j = i + 1; j < coords.length; j++) {
+        minDist = Math.min(minDist, Math.hypot(coords[i].x - coords[j].x, coords[i].y - coords[j].y));
+      }
+      ok(coords.length === DATA.CONCEPTS.length && minDist >= 18, `Đồ thị SVG 0 chồng lấn (${coords.length} nút, minDist=${minDist.toFixed(1)}px)`);
+
+      section('4. Store.normalize, Prototype Guard, SM-2 & Anki TSV');
+      const nProto = STORE.normalize({
+        lessonId: 'constructor',
+        completed: ['constructor', '__proto__', 'L1', 'L1'],
+        bookmarks: ['toString', 'L2'],
+        lessonInputs: { constructor: { note: 'x' }, L2: { note: 'ok' } }
+      });
+      ok(nProto.lessonId === 'L1' && nProto.completed.join() === 'L1' && nProto.bookmarks.join() === 'L2', 'Chặn khóa prototype ở lessonId/completed/bookmarks');
+      STORE.state = STORE.defaults();
+      const r1 = STORE.rateRecallCard('rc1', 'good');
+      const r2 = STORE.rateRecallCard('rc1', 'good');
+      const r3 = STORE.rateRecallCard('rc1', 'hard');
+      ok(r1.days === 3 && r2.days === 6 && r3.days === 1 && r3.lapses === 1, 'SM-2 / FSRS-lite hoạt động chuẩn');
+      const tsvLines = STORE.buildAnkiTSV().trim().split('\n');
+      ok(tsvLines[0] === '#separator:tab' && tsvLines.length === 3 + DATA.RECALL_DECK.length, 'Anki TSV chuẩn 3 cột');
+
+      section('5. Bảo mật Plugin JSON (XSS Escape) & Markdown an toàn');
+      const xss = '"><img src=x onerror=alert(1)><svg onload=alert(2)>';
+      STORE.installContentPack(JSON.stringify({
+        id: 'bt_xss', name: 'Pack ' + xss,
+        concepts: [{ id: 'bt_c1', cat: xss, vi: 'C ' + xss, en: xss, origin: xss, mech: xss, confused: xss, links: ['validity'] }],
+        labScenarios: [{ id: 'bt_sc1', tag: xss, title: 'S ' + xss, context: xss, question: xss, offlineQuestions: [xss, xss, xss], perspectives: [{ title: xss, text: xss }] }]
+      }));
+      UI.labTab = 'scenarios'; UI.labScenarioId = 'bt_sc1'; UI.libViewMode = 'list';
+      const combined = UI.viewLibrary() + UI.renderKnowledgeGraph() + UI.viewLab() + UI.viewJournal();
+      ok(!/<img\s/i.test(combined) && !/<svg[^>]*onload/i.test(combined) && combined.includes('&lt;img src=x'), 'Plugin JSON XSS bị escape 100%');
+      STORE.removeContentPack('bt_xss');
+
+      let litStars = 0;
+      DATA.LESSON_ORDER.forEach(id => {
+        STORE.state.lessonId = id;
+        [0, 1, 2, 3, 4].forEach(tb => ['basic', 'intermediate', 'advanced'].forEach(dp => {
+          STORE.state.lessonTab = tb; STORE.state.depth = dp;
+          litStars += (UI.viewLesson().match(/\*\*/g) || []).length;
+        }));
+      });
+      ok(litStars === 0, `0 dấu ** markdown thô trong 14 bài học (còn ${litStars})`);
+      STORE.state.lessonId = 'L1'; STORE.state.lessonTab = 0; STORE.state.depth = 'intermediate';
+
+      section('6. Bản vá v3.6.0: Bayes Slider, AI 429/5xx/PARTIAL, Filters & Routing');
+      UI.labTab = 'bayes';
+      UI.applyBayesPreset('bp_fraud');
+      const bHtml = UI.viewLab();
+      ok(bHtml.includes('id="by-prior" type="range" min="0.1"') && bHtml.includes('value="0.2"'), 'Bayes slider giữ chính xác prior=0.2% của bp_fraud');
+      const byCalc = UI.calcBayes({ N: 10000, prior: 0.2, sens: 98, spec: 99 });
+      ok(Math.abs(byCalc.ppv - 16.42) < 0.05, `Bayes bp_fraud PPV ≈ 16.42% (được ${byCalc.ppv.toFixed(2)}%)`);
+
+      AI_TUTOR.saveConfig('fake-key-bt', 'gemini-2.5-flash', true);
+      const origDelays = AI_TUTOR.RETRY_DELAYS_MS;
+      AI_TUTOR.RETRY_DELAYS_MS = [5];
+      window.fetch = async () => ({ ok: false, status: 429 });
+      const r429 = await AI_TUTOR.callGemini('sys', 'usr');
+      ok(!r429.ok && r429.reason === 'HTTP_429', 'AI_TUTOR giữ nguyên mã HTTP_429');
+      window.fetch = async () => ({ ok: false, status: 503 });
+      const r503 = await AI_TUTOR.callGemini('sys', 'usr');
+      ok(!r503.ok && r503.reason === 'HTTP_503', 'AI_TUTOR giữ nguyên mã HTTP_503');
+      window.fetch = async () => {
+        let st = 0;
+        return {
+          ok: true, status: 200,
+          headers: { get: (k) => (k.toLowerCase() === 'content-type' ? 'text/event-stream' : '') },
+          body: {
+            getReader: () => ({
+              read: async () => {
+                if (st === 0) { st++; return { done: false, value: new TextEncoder().encode('data: {"candidates":[{"content":{"parts":[{"text":"Đoạn 1"}]}}]}\n\n') }; }
+                throw new Error('drop');
+              }
+            })
+          }
+        };
+      };
+      const rPart = await AI_TUTOR.reviewLab(DATA.LAB_SCENARIOS[0], 'S', 'P', 65, () => {});
+      ok(rPart.reason === 'PARTIAL' && rPart.text.includes('Đoạn 1'), 'reviewLab giữ reason PARTIAL');
+      AI_TUTOR.RETRY_DELAYS_MS = origDelays;
+
+      // Gemini 4 presets & thinking_level tests
+      ok(AI_TUTOR.GEMINI_MODEL_PRESETS.some(p => p.id === 'gemini-4-hydrogen') && AI_TUTOR.GEMINI_MODEL_PRESETS.some(p => p.id === 'gemini-4-neon'), 'Có preset Gemini 4 Hydrogen & Neon');
+      ok(AI_TUTOR.supportsThinkingLevel('gemini-4-neon') && !AI_TUTOR.supportsThinkingLevel('gemini-2.5-flash'), 'supportsThinkingLevel phân biệt đúng Gemini 4 và model cũ');
+      AI_TUTOR.saveConfig('AIzaG4Test', 'gemini-4-neon', true, 'gemini', '', 'high');
+      let g4Body = null, g4Hdr = null;
+      window.fetch = async (u, o) => { g4Body = JSON.parse(o.body); g4Hdr = o.headers; return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'G4 OK' }] } }] }) }; };
+      const g4Res = await AI_TUTOR.callGemini('sys', 'usr');
+      ok(g4Res.ok && g4Hdr['x-goog-api-key'] === 'AIzaG4Test' && g4Body?.generationConfig?.thinkingConfig?.thinkingLevel === 'high', 'Gemini 4 gửi đúng thinkingLevel=high và header x-goog-api-key');
+      AI_TUTOR.saveConfig('AIzaG25Test', 'gemini-2.5-flash', true, 'gemini');
+      let g25Body = null;
+      window.fetch = async (u, o) => { g25Body = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'G25 OK' }] } }] }) }; };
+      const g25Res = await AI_TUTOR.callGemini('sys', 'usr');
+      ok(g25Res.ok && !g25Body?.generationConfig, 'gemini-2.5-flash không bị chèn generationConfig (tương thích ngược)');
+      UI.labTab = 'scenarios'; UI.labMode = 'ai';
+      const aiUiHtml = UI.viewLab();
+      ok(aiUiHtml.includes('gemini-4-hydrogen') && aiUiHtml.includes('id="ai-thinking-input"'), 'Giao diện cài đặt AI hiển thị preset Gemini 4 và Thinking Level');
+      AI_TUTOR.clearConfig();
+
+      UI.libSearch = ''; UI.libCat = 'Tất cả';
+      ok(UI.applyHashRoute('#/library/graph', false) && UI.libViewMode === 'graph' && UI.buildHash() === '#/library/graph', 'Hash #/library/graph hoạt động đúng');
+      UI.openConceptFromLesson('base_rate');
+      ok(UI.libViewMode === 'list' && UI.graphSelectedId === 'base_rate', 'openConceptFromLesson đồng bộ list & graph');
+      UI.libViewMode = 'graph'; UI.libCat = 'Ngụy biện'; UI.libSearch = ''; UI.graphSelectedId = 'bayesian_updating';
+      UI.renderKnowledgeGraph();
+      ok(DATA.CONCEPTS.find(x => x.id === UI.graphSelectedId)?.cat === 'Ngụy biện', 'Graph tự đồng bộ nút đang chọn theo bộ lọc');
+      UI.libCat = 'Tất cả'; UI.libViewMode = 'list';
+
+      STORE.state = STORE.defaults();
+      STORE.state.customRecallCards = [{ id: 'crc_bt', topic: 'Tự tạo', q: 'Q', a: 'A', custom: true }];
+      UI.recallFilter = 'custom';
+      UI.deleteCustomRecallCard('crc_bt');
+      ok(UI.recallFilter === 'due', 'Xóa thẻ tự tạo cuối cùng tự chuyển filter về due');
+
+      STORE.state = STORE.defaults();
+      STORE.state.journal = [{ id: 'j_real', date: '2026-12-07', topic: 'T', before: 'A', beforeConf: 70, evidence: 'E', after: 'B', afterConf: 60, falsifier: 'F' }];
+      ok(UI.renderQuickDashboard().includes('1 ghi chép'), 'Dashboard đếm đúng khi xóa j_seed');
+
+      UI.heritageTab = 'exercise';
+      const herHtml = UI.viewHeritage();
+      ok(herHtml.includes('Lê Quý Đôn') && herHtml.includes('Ibn al-Haytham') && herHtml.includes('Mặc Tử'), 'Di sản 9 bước có đủ preset v3.5');
+      UI.heritageTab = 'aspects'; UI.profileCompareMode = false; UI.profileId = 'han_feizi';
+      const hfHtml = UI.viewHeritage();
+      ok(hfHtml.includes('<em>Pháp trị chuyên chế</em>') && !hfHtml.includes('*Pháp trị chuyên chế*'), 'Di sản render <em> thay vì dấu * thô');
+
+      // Web Crypto AES-GCM v4 round-trip (only when secure context provides crypto.subtle)
+      lines.push(`\n• Đã hoàn tất 6 nhóm kiểm thử chính (${pass} đạt, ${fail} lỗi).`);
+      flushLog();
+      if (STORE.getCrypto()) {
+        section('7. Web Crypto AES-GCM v4 (PBKDF2 600.000 vòng + AAD)');
+        STORE.state = STORE.defaults();
+        const enc = await STORE.encryptBackup('MatKhauTest2026!');
+        const env = JSON.parse(enc);
+        ok(env.version === 4 && env.iterations === 600000, 'Backup mã hóa v4 600k vòng');
+        let tamperedFail = false;
+        try { await STORE.decryptBackup(JSON.stringify(Object.assign({}, env, { iterations: 599999 })), 'MatKhauTest2026!'); } catch (e) { tamperedFail = true; }
+        ok(tamperedFail, 'AAD từ chối gói bị sửa metadata');
+        const dec = await STORE.decryptBackup(enc, 'MatKhauTest2026!');
+        ok(dec && dec.schemaVersion === 2, 'Giải mã AES-GCM v4 thành công');
+      } else {
+        lines.push('• (Bỏ qua Web Crypto AES-GCM vì mở qua file:// không có crypto.subtle)');
+      }
+
+      lines.push(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
+    } catch (err) {
+      fail++;
+      lines.push('✗ LỖI NGOẠI LỆ: ' + (err && err.stack ? err.stack : err));
+    } finally {
+      window.fetch = origFetch;
+      UI.toast = origToast;
+      STORE.idbPut = origIdbPut;
+      try { if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+      // Restore original storage
+      try {
+        if (savedLocal !== null) localStorage.setItem(STORE.KEY, savedLocal);
+        else localStorage.removeItem(STORE.KEY);
+        if (savedApiKey) AI_TUTOR.saveConfig(savedApiKey, savedModel, savedSessOnly, savedProvider, savedEndpoint);
+        else AI_TUTOR.clearConfig();
+      } catch (e) {}
+    }
+
+    const sum = document.getElementById('summary');
+    sum.textContent = fail === 0 ? `✓ TẤT CẢ ĐẠT (${pass} đạt, 0 lỗi)` : `✗ CÓ LỖI (${pass} đạt, ${fail} lỗi)`;
+    sum.className = 'summary ' + (fail === 0 ? 'ok' : 'err');
+    document.getElementById('log').textContent = lines.join('\n');
+    document.title = fail === 0 ? `PASS:${pass}` : `FAIL:${fail}`;
+  })();
+  </script>
+</body>
+</html>

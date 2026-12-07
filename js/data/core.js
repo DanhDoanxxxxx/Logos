@@ -1,0 +1,345 @@
+'use strict';
+
+/* =========================================================================
+   DATA (1/5): Quy ước nhận thức, Cơ sở khoa học, Điều hướng, Tuyên ngôn & 14 Phân hệ
+   ========================================================================= */
+/* Tra cứu khóa an toàn: chỉ nhận thuộc tính riêng (chặn 'constructor', '__proto__', 'toString'...) */
+const hasOwnKey = (obj, key) => typeof key === 'string' && !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+
+const DATA = {
+      BADGES: {
+        verified:   { label: 'Sự kiện xác minh',     cls: 'b-verified',   desc: 'Dữ kiện lịch sử, văn bản gốc, định nghĩa chuẩn hoặc kết quả thực nghiệm có thể kiểm chứng độc lập.' },
+        theory:     { label: 'Lý thuyết học thuật',  cls: 'b-theory',     desc: 'Mô hình, khung phân tích có hệ thống trong logic, tâm lý học nhận thức hoặc triết học; luôn có phạm vi áp dụng.' },
+        hypothesis: { label: 'Giả thuyết nghiên cứu',cls: 'b-hypothesis', desc: 'Giải thích hoặc mô hình đề xuất đang được kiểm nghiệm thực chứng, chưa phải kết luận cuối cùng.' },
+        debated:    { label: 'Còn tranh luận',       cls: 'b-debated',    desc: 'Vấn đề còn nhiều trường phái, diễn giải cạnh tranh hoặc bằng chứng chưa đồng thuận trong học thuật.' },
+        example:    { label: 'Ví dụ giả định',       cls: 'b-example',    desc: 'Tình huống sư phạm minh họa cơ chế tư duy, không phải dữ liệu điều tra hay sự kiện có thật.' }
+      },
+
+      SCIENCE_METHODS: {
+  "pretesting": {
+    "id": "pretesting",
+    "name": "Hiệu ứng Kiểm tra trước (Pretesting Effect)",
+    "short": "Tự suy nghĩ & đoán trước khi đọc giải thích giúp não mở “móc neo” tiếp nhận sâu hơn — ngay cả khi đoán sai lúc đầu.",
+    "cite": "Richland, Kornell & Kao (2009), J. Exp. Psychol.: Applied",
+    "fullCite": "Lindsey E. Richland, Nate Kornell & Liche Sean Kao (2009). The pretesting effect: Do unsuccessful retrieval attempts enhance learning? Journal of Experimental Psychology: Applied, 15(3), 243–257.",
+    "scholarQ": "Richland Kornell Kao 2009 pretesting effect unsuccessful retrieval"
+  },
+  "testing": {
+    "id": "testing",
+    "name": "Truy xuất Chủ động (Active Recall / Testing Effect)",
+    "short": "Chủ động tự gọi lại tri thức từ trí nhớ mang lại độ bền hiểu và nhớ vượt trội so với đọc lại hay gạch chân thụ động.",
+    "cite": "Roediger & Karpicke (2006), Psychological Science; Dunlosky et al. (2013), PSPI",
+    "fullCite": "Henry L. Roediger III & Jeffrey D. Karpicke (2006). Test-enhanced learning: Taking memory tests improves long-term retention. Psychological Science, 17(3), 249–255; & John Dunlosky et al. (2013). Improving students' learning with effective learning techniques. Psychological Science in the Public Interest, 14(1), 4–58.",
+    "scholarQ": "Roediger Karpicke 2006 Test-enhanced learning Dunlosky 2013"
+  },
+  "spacing": {
+    "id": "spacing",
+    "name": "Lặp lại Ngắt quãng (Spaced / Distributed Practice)",
+    "short": "Phân bổ các lần ôn cách quãng theo độ thành thạo giúp củng cố trí nhớ dài hạn tốt hơn hẳn học dồn một lượt.",
+    "cite": "Cepeda et al. (2006), Psychological Bulletin",
+    "fullCite": "Nicholas J. Cepeda, Harold Pashler, Edward Vul, John T. Wixted & Doug Rohrer (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. Psychological Bulletin, 132(3), 354–380.",
+    "scholarQ": "Cepeda Pashler Vul Wixted Rohrer 2006 Distributed practice verbal recall"
+  },
+  "generation": {
+    "id": "generation",
+    "name": "Tự giải thích & Hiệu ứng Tự tạo (Self-Explanation & Generation Effect)",
+    "short": "Tự diễn giải khái niệm bằng ngôn ngữ của mình và tự đặt câu hỏi ôn tập giúp phát hiện lỗ hổng hiểu ngầm hiệu quả hơn chép nguyên văn.",
+    "cite": "Chi et al. (1994), Cognitive Science; Slamecka & Graf (1978), JEP: HLM",
+    "fullCite": "Michelene T. H. Chi, Nicholas de Leeuw, Mei-Hung Chiu & Christian LaVancher (1994). Eliciting self-explanations improves understanding. Cognitive Science, 18(3), 439–477; & Norman J. Slamecka & Peter Graf (1978). The generation effect: Delineation of a phenomenon. Journal of Experimental Psychology: Human Learning and Memory, 4(6), 592–604.",
+    "scholarQ": "Chi 1994 Eliciting self-explanations Slamecka Graf 1978 generation effect"
+  },
+  "calibration": {
+    "id": "calibration",
+    "name": "Hiệu chỉnh Niềm tin & Giám sát Siêu nhận thức (Calibration)",
+    "short": "Ghi rõ mức chắc chắn (%) trước–sau và điều kiện đổi ý giúp giảm thiên kiến quá tự tin và rèn tư duy xác suất thực tế.",
+    "cite": "Lichtenstein, Fischhoff & Phillips (1982); Tetlock & Gardner (2015)",
+    "fullCite": "Sarah Lichtenstein, Baruch Fischhoff & Lawrence D. Phillips (1982). Calibration of probabilities: The state of the art to 1980. In Kahneman, Slovic & Tversky (Eds.), Judgment under Uncertainty. Cambridge University Press; & Philip E. Tetlock & Dan Gardner (2015). Superforecasting.",
+    "scholarQ": "Lichtenstein Fischhoff Phillips 1982 Calibration of probabilities Tetlock Superforecasting"
+  },
+  "lateral": {
+    "id": "lateral",
+    "name": "Đọc ngang & Giải phẫu Lập luận (Lateral Reading & Toulmin)",
+    "short": "Rời trang kiểm chứng nguồn độc lập (SIFT) kết hợp tách Claim–Grounds–Warrant giúp chống thao túng bề mặt và phát hiện giả định ẩn.",
+    "cite": "Wineburg & McGrew (2019), Teachers College Record; Toulmin (1958)",
+    "fullCite": "Sam Wineburg & Sarah McGrew (2019). Lateral reading and the nature of expertise: Reading less and learning more when evaluating digital information. Teachers College Record, 121(11); & Stephen E. Toulmin (1958). The Uses of Argument.",
+    "scholarQ": "Wineburg McGrew 2019 Lateral reading expertise Toulmin 1958 Uses of Argument"
+  },
+  "bayes_premortem": {
+    "id": "bayes_premortem",
+    "name": "Tần suất Tự nhiên & Nhìn lại Tương lai (Natural Frequencies & Pre-mortem)",
+    "short": "Đổi xác suất sang số người cụ thể giúp trực giác tính Bayes chính xác hơn; giả định dự án đã thất bại giúp mở khóa các rủi ro ẩn bị che bởi thiên kiến lạc quan.",
+    "cite": "Gigerenzer & Hoffrage (1995), Psychol. Rev.; Mitchell et al. (1989); Klein (2007)",
+    "fullCite": "Gerd Gigerenzer & Ulrich Hoffrage (1995). How to improve Bayesian reasoning without instruction: Frequency formats. Psychological Review, 102(4), 684–704; Deborah J. Mitchell, J. Edward Russo & Nancy Pennington (1989). Back to the future: Temporal perspective in the explanation of events. Journal of Behavioral Decision Making, 2(1), 25–38; & Gary Klein (2007). Performing a project premortem. Harvard Business Review.",
+    "scholarQ": "Gigerenzer Hoffrage 1995 Frequency formats Mitchell Russo Pennington 1989 prospective hindsight Klein 2007 premortem"
+  },
+  "abduction_blindspot": {
+    "id": "abduction_blindspot",
+    "name": "Suy luận Giả thuyết & Điểm mù Thiên kiến (Abduction & Bias Blind Spot)",
+    "short": "Tư duy trọn vẹn cần cân bằng giữa kiểm định phản biện và tổng hợp–kiến tạo giả thuyết mới (Peirce), đồng thời cảnh giác với điểm mù thiên kiến — xu hướng thấy lỗi ở người khác nhanh hơn ở chính mình.",
+    "cite": "Peirce (1903); Pronin, Lin & Ross (2002), PSPB; West, Meserve & Stanovich (2012), JPSP",
+    "fullCite": "Charles Sanders Peirce (1903). Harvard Lectures on Pragmatism (Abduction); Emily Pronin, Daniel Y. Lin & Lee Ross (2002). The bias blind spot: Perceptions of bias in self versus others. Personality and Social Psychology Bulletin, 28(3), 369–381; & Richard F. West, Russell J. Meserve & Keith E. Stanovich (2012). Cognitive sophistication does not attenuate the bias blind spot. Journal of Personality and Social Psychology, 103(3), 506–519.",
+    "scholarQ": "Pronin Lin Ross 2002 bias blind spot West Meserve Stanovich 2012 cognitive sophistication"
+  }
+},
+
+      NAV: [
+        { id: 'manifesto', label: 'Tư tưởng & Khởi nguyên', icon: '¶', group: 'Nền tảng' },
+        { id: 'path',      label: 'Lộ trình 14 Phân hệ',    icon: '▤', group: 'Nền tảng' },
+        { id: 'heritage',  label: 'Di sản Tư tưởng',        icon: '§', group: 'Thực hành' },
+        { id: 'logic',     label: 'Xưởng Logic',            icon: '⊢', group: 'Thực hành' },
+        { id: 'lab',       label: 'Phòng Thí nghiệm Tư duy',icon: '◎', group: 'Thực hành' },
+        { id: 'library',   label: 'Thư viện Tri thức',      icon: '≡', group: 'Tra cứu & Tự học' },
+        { id: 'journal',   label: 'Nhật ký & Ôn tập',       icon: '✎', group: 'Tra cứu & Tự học' }
+      ],
+
+      MANIFESTO_THINKERS: [
+        {
+          name: 'Socrates — Hãy biết tự chất vấn chính mình',
+          body: '“Một cuộc đời không được suy xét thì không đáng sống.” Socrates không khuyến khích con người chấp nhận mọi điều chỉ vì chúng được số đông tin tưởng. Ông dùng đối thoại và những câu hỏi liên tiếp để kiểm tra niềm tin, làm rõ mâu thuẫn và giúp con người nhận ra giới hạn hiểu biết của mình.',
+          lesson: 'Đừng chỉ hỏi người khác có đúng không. Hãy học cách chất vấn cả chính mình.'
+        },
+        {
+          name: 'Aristotle — Con người có khát vọng hiểu biết',
+          body: 'Mở đầu tác phẩm Metaphysics, Aristotle viết rằng con người tự nhiên ham muốn hiểu biết. Sự tò mò không chỉ là một sở thích nhất thời. Nó là một động lực quan trọng thúc đẩy con người quan sát, khám phá, tìm nguyên nhân và hiểu thế giới.',
+          lesson: 'Hãy giữ sự tò mò trước những điều mình chưa hiểu, thay vì vội vàng cho rằng mình đã biết đủ.'
+        },
+        {
+          name: 'Khổng Tử — Học và suy nghĩ phải đi cùng nhau',
+          body: 'Trong Luận Ngữ, có câu: “Học nhi bất tư tắc võng, tư nhi bất học tắc đãi.” Học mà không suy nghĩ thì mờ mịt; suy nghĩ mà không học thì nguy hiểm, dễ đi vào sai lầm. Đây là lời nhắc nhở về sự cân bằng giữa tiếp nhận tri thức và tư duy độc lập.',
+          lesson: 'Đừng chỉ thu thập thông tin. Hãy suy xét, kiểm chứng và liên hệ chúng với những gì đã biết.'
+        },
+        {
+          name: 'Hồ Chí Minh — Học tập suốt đời, học để thực hành',
+          body: 'Chủ tịch Hồ Chí Minh đặc biệt coi trọng việc tự học và học từ thực tiễn. Người từng căn dặn: “Học ở trường, học ở sách vở, học lẫn nhau và học nhân dân.” Người cũng nhấn mạnh: “Học không bao giờ cùng. Học mãi để tiến bộ mãi. Càng tiến bộ, càng thấy càng phải học thêm.” Và một tư tưởng quan trọng khác: “Học đi đôi với hành.” Việc học không nên dừng lại ở những kiến thức nằm trên trang giấy. Điều đã học cần được vận dụng vào thực tế, kiểm nghiệm bằng thực tế và tiếp tục hoàn thiện từ thực tế.',
+          lesson: 'Học ở sách vở, học từ người khác, học từ cuộc sống và không ngừng tự hoàn thiện mình.'
+        },
+        {
+          name: 'Đức Phật — Tự mình tìm hiểu và thực hành',
+          body: 'Trong truyền thống kinh điển Phật giáo, người học được khuyến khích không chỉ chấp nhận một điều vì truyền thống, lời truyền miệng hay uy tín của người nói, mà cần xem xét, hiểu rõ và thực hành với trí tuệ. Đồng thời, con đường tu tập nhấn mạnh việc quan sát thân tâm, nhận diện nguyên nhân của khổ đau và phát triển lòng từ bi.',
+          lesson: 'Hiểu biết không chỉ để tranh luận về chân lý, mà còn để chuyển hóa cách ta sống và cách ta đối xử với chúng sinh.'
+        },
+        {
+          name: 'Immanuel Kant — Hãy dám sử dụng trí tuệ của chính mình',
+          body: 'Trong bài luận What Is Enlightenment? (1784), Kant nhấn mạnh tinh thần khai sáng bằng lời kêu gọi con người thoát khỏi tình trạng lệ thuộc vào sự chỉ dẫn của người khác khi có khả năng tự suy xét. Tinh thần ấy thường được diễn đạt bằng câu Sapere aude – Hãy dám biết, hãy can đảm sử dụng trí tuệ của chính mình.',
+          lesson: 'Đừng giao toàn bộ quyền suy nghĩ cho đám đông, người có quyền lực, người nổi tiếng hay bất kỳ hệ thống AI nào.'
+        },
+        {
+          name: 'Nelson Mandela — Giáo dục và sự thay đổi xã hội',
+          body: 'Mandela thường được nhắc đến với tư tưởng rằng giáo dục có sức mạnh lớn trong việc thay đổi thế giới. Điều đáng suy ngẫm ở đây là tri thức không chỉ mở rộng cơ hội của một cá nhân. Nó còn có thể góp phần thay đổi cộng đồng, giảm bất bình đẳng và giúp con người có năng lực xây dựng một xã hội tốt đẹp hơn.',
+          lesson: 'Hãy nhìn việc học không chỉ như lợi ích cá nhân mà còn như một cơ hội đóng góp cho xã hội.'
+        }
+      ],
+
+      MANIFESTO_BENEFITS: [
+        { title: 'Hiểu biết sâu sắc hơn', text: 'Thay vì chỉ ghi nhớ một khái niệm hay chấp nhận một lời giải thích, ta học cách truy tìm nguồn gốc, bản chất, cơ chế và mục đích của sự vật.' },
+        { title: 'Nhận diện những sai lầm trong suy nghĩ', text: 'Con người thường chịu ảnh hưởng bởi thiên kiến nhận thức, cảm xúc, định kiến xã hội và những lối suy luận thiếu chặt chẽ. Học tư duy giúp ta nhận ra những ảnh hưởng ấy và hạn chế kết luận vội vàng.' },
+        { title: 'Đưa ra quyết định tốt hơn trong cuộc sống', text: 'Từ việc lựa chọn nghề nghiệp, quản lý tài chính, tiếp nhận thông tin, xây dựng các mối quan hệ đến giải quyết bất đồng, tư duy sáng rõ giúp ta cân nhắc nhiều khía cạnh và nhìn thấy những hệ quả có thể xảy ra.' },
+        { title: 'Hiểu mình và hiểu người', text: 'Ta học cách phân biệt cảm xúc với sự thật, quan điểm cá nhân với bằng chứng, ý định với hành động. Nhờ đó, ta có thể thấu hiểu sự khác biệt và không dễ dàng phán xét người khác chỉ từ một góc nhìn.' },
+        { title: 'Sống có trách nhiệm và đường hoàng hơn', text: 'Tri thức không chỉ để chứng minh mình đúng hay vượt trội hơn người khác. Hiểu biết cần đi cùng sự trung thực, khiêm nhường, lòng tôn trọng và trách nhiệm.' },
+        { title: 'Tổng hợp tri thức & Sáng tạo có kiểm chứng', text: 'Tư duy không chỉ để soi lỗi hay phòng thủ. Khi nối được các mảnh tri thức rời rạc thành giả thuyết mới và dám thử nghiệm nhỏ ngoài đời thực, ta chuyển từ người chỉ phê bình sang người kiến tạo.' }
+      ],
+
+      MANIFESTO_QUESTIONS: [
+        { id: 'mq1', text: 'Vì sao tôi lại tin điều này?' },
+        { id: 'mq2', text: 'Tôi có bằng chứng nào cho nhận định ấy?' },
+        { id: 'mq3', text: 'Có cách giải thích nào khác không?' },
+        { id: 'mq4', text: 'Điều gì có thể khiến tôi thay đổi quan điểm?' },
+        { id: 'mq5', text: 'Tôi có đang đánh giá sự việc bằng cảm xúc hay định kiến?' },
+        { id: 'mq6', text: 'Nếu đặt mình vào vị trí của người khác, tôi sẽ nhìn nhận vấn đề thế nào?' }
+      ],
+
+      MODULES: [
+  {
+    "id": "M1",
+    "name": "Nền tảng Logic học",
+    "status": "Đang mở · Bài L1",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L1"
+    },
+    "tool": {
+      "view": "logic",
+      "label": "Xưởng Logic"
+    },
+    "desc": "Mệnh đề, tiền đề–kết luận, tính hợp lệ (Validity), tính đúng đắn (Soundness), phản ví dụ và ranh giới diễn dịch–quy nạp."
+  },
+  {
+    "id": "M2",
+    "name": "Ngụy biện (Logical Fallacies)",
+    "status": "Đang mở · Bài L2",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L2"
+    },
+    "tool": null,
+    "desc": "Ad Hominem, Straw Man, ngụy biện nguồn gốc và ranh giới đánh giá độ tin cậy nguồn, xung đột lợi ích theo ngữ cảnh đối thoại."
+  },
+  {
+    "id": "M3",
+    "name": "Thiên kiến nhận thức (Cognitive Biases)",
+    "status": "Đang mở · Bài L3",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L3"
+    },
+    "tool": null,
+    "desc": "Cơ chế Confirmation Bias, Motivated Reasoning, thực nghiệm Wason (1960), tổng quan Nickerson (1998) và thuyết lập luận xã hội."
+  },
+  {
+    "id": "M4",
+    "name": "Tâm lý học nhận thức & Khoa học thần kinh",
+    "status": "Đang mở · Bài L5",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L5"
+    },
+    "tool": null,
+    "desc": "Giới hạn trí nhớ làm việc, tải nhận thức, bản chất tái kiến tạo của ký ức và ranh giới tranh luận quanh Thuyết Xử lý Kép (System 1/2)."
+  },
+  {
+    "id": "M5",
+    "name": "Nhận thức luận (Epistemology) & II-B",
+    "status": "Đang mở · Bài L4",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L4"
+    },
+    "tool": null,
+    "desc": "Chống thần tượng hóa tri thức, phân biệt uy tín–truyền thống với chân lý, chứng ngôn chuyên môn và chuẩn mực biện minh."
+  },
+  {
+    "id": "M6",
+    "name": "Phương pháp khoa học & Tư duy thực nghiệm",
+    "status": "Đang mở · Bài L6",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L6"
+    },
+    "tool": null,
+    "desc": "Giả thuyết khả bác, tương quan vs nhân quả, biến gây nhiễu, nhóm đối chứng, nghịch lý Simpson và khủng hoảng tái lập."
+  },
+  {
+    "id": "M7",
+    "name": "Tư duy phản biện & Lập luận",
+    "status": "Đang mở · Bài L7 + Xưởng Logic",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L7"
+    },
+    "tool": {
+      "view": "logic",
+      "label": "Xưởng Logic"
+    },
+    "desc": "Giải phẫu lập luận đời thực theo mô hình Toulmin, truy tìm giả định ẩn (Enthymeme) và thực hành Steelmanning / Quy tắc Rapoport."
+  },
+  {
+    "id": "M8",
+    "name": "Truyền thông, Thông tin & Thao túng nhận thức",
+    "status": "Đang mở · Bài L8",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L8"
+    },
+    "tool": null,
+    "desc": "Đọc ngang (Lateral Reading), phân loại nhiễu thông tin, hiệu ứng đóng khung (Framing) và bằng chứng thực nghiệm về buồng vang."
+  },
+  {
+    "id": "M9",
+    "name": "Đạo đức trí tuệ & Di sản Tư tưởng (II-B)",
+    "status": "Đang mở · Bài L9 + Di sản",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L9"
+    },
+    "tool": {
+      "view": "heritage",
+      "label": "Di sản Tư tưởng"
+    },
+    "desc": "Đạo đức của niềm tin (Clifford vs James), đức hạnh trí tuệ, phân tầng lịch sử học thuyết và thái độ tiếp thu không phục tùng."
+  },
+  {
+    "id": "M10",
+    "name": "Tư duy Xác suất & Quyết định dưới Bất định",
+    "status": "Đang mở · Bài L10 + Lab",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L10"
+    },
+    "tool": {
+      "view": "lab",
+      "label": "Phòng Thí nghiệm"
+    },
+    "desc": "Cập nhật Bayes bằng tần suất tự nhiên, lỗi bỏ qua tỷ lệ nền (Base Rate), hiệu chỉnh dự báo và kỹ thuật Tiền tử thi (Pre-mortem)."
+  },
+  {
+    "id": "M11",
+    "name": "Tổng hợp, Sáng tạo & Ranh giới của Phản biện",
+    "status": "Đang mở · Bài L11",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L11"
+    },
+    "tool": {
+      "view": "lab",
+      "label": "Phòng Thí nghiệm"
+    },
+    "desc": "Suy luận giả thuyết (Abduction), tổng hợp liên ngành, thử nghiệm nhỏ có kiểm soát — cùng cảnh báo về tê liệt phân tích và cái bẫy ảo giác miễn nhiễm (Bias Blind Spot)."
+  },
+  {
+    "id": "M12",
+    "name": "Suy luận Nhân quả Nâng cao & Thiết kế Thực nghiệm",
+    "status": "Đang mở · Bài L12 + Lab",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L12"
+    },
+    "tool": {
+      "view": "lab",
+      "label": "Phòng Thí nghiệm"
+    },
+    "desc": "Tư duy phản thực, phân bổ ngẫu nhiên, giấu phân bổ và làm mù, phân tích ITT, hồi quy về trung bình, thiên kiến chọn mẫu và thí nghiệm tự nhiên."
+  },
+  {
+    "id": "M13",
+    "name": "Ngụy biện Thống kê & Đọc Số liệu",
+    "status": "Đang mở · Bài L13 + Lab",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L13"
+    },
+    "tool": {
+      "view": "lab",
+      "label": "Phòng Thí nghiệm"
+    },
+    "desc": "Nguy cơ tương đối và tuyệt đối, phân bố và bộ tứ Anscombe, ý nghĩa thống kê so với thực tiễn, biểu đồ méo và ngụy biện sinh thái."
+  },
+  {
+    "id": "M14",
+    "name": "Đạo đức Tranh luận & Thay đổi Quan điểm",
+    "status": "Đang mở · Bài L14 + Lab",
+    "live": true,
+    "target": {
+      "type": "lesson",
+      "id": "L14"
+    },
+    "tool": {
+      "view": "lab",
+      "label": "Phòng Thí nghiệm"
+    },
+    "desc": "Tranh luận như khảo cứu hợp tác, phân biệt thuyết phục và thao túng, bất đồng giữa người ngang tài, sửa sai thông tin và tiêu chí đổi ý."
+  }
+]
+};
