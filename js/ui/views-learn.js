@@ -218,7 +218,7 @@ Object.assign(UI, {
             <header class="stack-md">
               <div>
                 <div class="kicker">Tư tưởng nền tảng của LOGOS</div>
-                <h1 class="page-title">HỌC ĐỂ HIỂU. TƯ DUY ĐỂ SÁNG TỎ. HỌC ĐỂ LÀM NGƯỜI.</h1>
+                <h1 class="page-title">HỌC ĐỂ HIỂU. HỌC ĐỂ SÁNG TỎ. HỌC ĐỂ LÀM NGƯỜI.</h1>
               </div>
               <blockquote class="epigraph" style="margin:0;">
                 “Một cuộc đời không được suy xét thì không đáng sống.”
@@ -272,7 +272,6 @@ Object.assign(UI, {
                   <div class="vbar-soft stack-sm">
                     <h3 style="font-size:18px;">${this.esc(t.name)}</h3>
                     <p class="prose" style="font-size:14.5px;">${this.esc(t.body)}</p>
-                    <p style="font-size:14px; color:var(--ink);"><strong>Bài học:</strong> ${this.esc(t.lesson)}</p>
                   </div>
                 `).join('')}
               </div>
@@ -319,9 +318,9 @@ Object.assign(UI, {
               <h2 class="sec-title">4. Tư duy sáng rõ mang lại điều gì?</h2>
               <div class="stack-md">
                 ${DATA.MANIFESTO_BENEFITS.map(b => `
-                  <div class="vbar-soft">
-                    <h3 style="font-size:17px; margin-bottom:4px;">${this.esc(b.title)}</h3>
-                    <p class="prose" style="font-size:14.5px;">${this.esc(b.text)}</p>
+                  <div class="vbar-soft stack-sm" style="gap:6px;">
+                    <h3 style="font-size:17.5px;">${this.esc(b.title)}</h3>
+                    <div class="prose" style="font-size:14.5px;">${this.renderParas(b.text)}</div>
                   </div>
                 `).join('')}
               </div>
@@ -394,9 +393,9 @@ Object.assign(UI, {
               </blockquote>
 
               <div class="vbar-primary stack-sm" style="margin-top:4px;">
-                <div class="kicker" style="color:var(--ink);">HỌC ĐỂ BIẾT – HỌC ĐỂ HIỂU – HỌC ĐỂ LÀM NGƯỜI.</div>
+                <div class="kicker" style="color:var(--ink);">HỌC ĐỂ HIỂU – HỌC ĐỂ SÁNG TỎ – HỌC ĐỂ LÀM NGƯỜI.</div>
                 <div class="prose">
-                  <p>Học để hiểu biết thế giới. Tư duy để nhìn nhận sự vật sáng rõ. Tu dưỡng để biết sống tử tế, có trách nhiệm và tôn trọng con người.</p>
+                  <p>Học để hiểu biết thế giới. Học để nhìn nhận sự vật sáng tỏ. Tu dưỡng để biết sống tử tế, có trách nhiệm và tôn trọng con người.</p>
                   <p>Học để không ngừng hoàn thiện bản thân, không ngừng khám phá những điều chưa biết và không ngừng mở rộng khả năng thấu hiểu cuộc sống.</p>
                   <p>Bởi giá trị của sự học không chỉ nằm ở những gì chúng ta biết, mà còn ở việc những hiểu biết ấy giúp chúng ta trở thành người như thế nào.</p>
                   <p><strong>Học tập là hành trình suốt đời. Và làm người cũng vậy.</strong></p>

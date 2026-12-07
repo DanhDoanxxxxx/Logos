@@ -95,48 +95,59 @@ const DATA = {
       MANIFESTO_THINKERS: [
         {
           name: 'Socrates — Hãy biết tự chất vấn chính mình',
-          body: '“Một cuộc đời không được suy xét thì không đáng sống.” Socrates không khuyến khích con người chấp nhận mọi điều chỉ vì chúng được số đông tin tưởng. Ông dùng đối thoại và những câu hỏi liên tiếp để kiểm tra niềm tin, làm rõ mâu thuẫn và giúp con người nhận ra giới hạn hiểu biết của mình.',
-          lesson: 'Đừng chỉ hỏi người khác có đúng không. Hãy học cách chất vấn cả chính mình.'
+          body: '“Một cuộc đời không được suy xét thì không đáng sống.” Socrates không khuyến khích con người chấp nhận mọi điều chỉ vì chúng được số đông tin tưởng. Ông dùng đối thoại và những câu hỏi liên tiếp để kiểm tra niềm tin, làm rõ mâu thuẫn và giúp con người nhận ra giới hạn hiểu biết của mình.'
         },
         {
           name: 'Aristotle — Con người có khát vọng hiểu biết',
-          body: 'Mở đầu tác phẩm Metaphysics, Aristotle viết rằng con người tự nhiên ham muốn hiểu biết. Sự tò mò không chỉ là một sở thích nhất thời. Nó là một động lực quan trọng thúc đẩy con người quan sát, khám phá, tìm nguyên nhân và hiểu thế giới.',
-          lesson: 'Hãy giữ sự tò mò trước những điều mình chưa hiểu, thay vì vội vàng cho rằng mình đã biết đủ.'
+          body: 'Mở đầu tác phẩm Metaphysics, Aristotle viết rằng con người tự nhiên ham muốn hiểu biết. Sự tò mò không chỉ là một sở thích nhất thời. Nó là một động lực quan trọng thúc đẩy con người quan sát, khám phá, tìm nguyên nhân và hiểu thế giới.'
         },
         {
           name: 'Khổng Tử — Học và suy nghĩ phải đi cùng nhau',
-          body: 'Trong Luận Ngữ, có câu: “Học nhi bất tư tắc võng, tư nhi bất học tắc đãi.” Học mà không suy nghĩ thì mờ mịt; suy nghĩ mà không học thì nguy hiểm, dễ đi vào sai lầm. Đây là lời nhắc nhở về sự cân bằng giữa tiếp nhận tri thức và tư duy độc lập.',
-          lesson: 'Đừng chỉ thu thập thông tin. Hãy suy xét, kiểm chứng và liên hệ chúng với những gì đã biết.'
+          body: 'Trong Luận Ngữ, có câu: “Học nhi bất tư tắc võng, tư nhi bất học tắc đãi.” Học mà không suy nghĩ thì mờ mịt; suy nghĩ mà không học thì nguy hiểm, dễ đi vào sai lầm. Đây là lời nhắc nhở về sự cân bằng giữa tiếp nhận tri thức và tư duy độc lập.'
         },
         {
           name: 'Hồ Chí Minh — Học tập suốt đời, học để thực hành',
-          body: 'Chủ tịch Hồ Chí Minh đặc biệt coi trọng việc tự học và học từ thực tiễn. Người từng căn dặn: “Học ở trường, học ở sách vở, học lẫn nhau và học nhân dân.” Người cũng nhấn mạnh: “Học không bao giờ cùng. Học mãi để tiến bộ mãi. Càng tiến bộ, càng thấy càng phải học thêm.” Và một tư tưởng quan trọng khác: “Học đi đôi với hành.” Việc học không nên dừng lại ở những kiến thức nằm trên trang giấy. Điều đã học cần được vận dụng vào thực tế, kiểm nghiệm bằng thực tế và tiếp tục hoàn thiện từ thực tế.',
-          lesson: 'Học ở sách vở, học từ người khác, học từ cuộc sống và không ngừng tự hoàn thiện mình.'
+          body: 'Chủ tịch Hồ Chí Minh đặc biệt coi trọng việc tự học và học từ thực tiễn. Người từng căn dặn: “Học ở trường, học ở sách vở, học lẫn nhau và học nhân dân.” Người cũng nhấn mạnh: “Học không bao giờ cùng. Học mãi để tiến bộ mãi. Càng tiến bộ, càng thấy càng phải học thêm.” Và một tư tưởng quan trọng khác: “Học đi đôi với hành.” Việc học không nên dừng lại ở những kiến thức nằm trên trang giấy. Điều đã học cần được vận dụng vào thực tế, kiểm nghiệm bằng thực tế và tiếp tục hoàn thiện từ thực tế.'
         },
         {
           name: 'Đức Phật — Tự mình tìm hiểu và thực hành',
-          body: 'Trong truyền thống kinh điển Phật giáo, người học được khuyến khích không chỉ chấp nhận một điều vì truyền thống, lời truyền miệng hay uy tín của người nói, mà cần xem xét, hiểu rõ và thực hành với trí tuệ. Đồng thời, con đường tu tập nhấn mạnh việc quan sát thân tâm, nhận diện nguyên nhân của khổ đau và phát triển lòng từ bi.',
-          lesson: 'Hiểu biết không chỉ để tranh luận về chân lý, mà còn để chuyển hóa cách ta sống và cách ta đối xử với chúng sinh.'
+          body: 'Trong truyền thống kinh điển Phật giáo, người học được khuyến khích không chỉ chấp nhận một điều vì truyền thống, lời truyền miệng hay uy tín của người nói, mà cần xem xét, hiểu rõ và thực hành với trí tuệ. Đồng thời, con đường tu tập nhấn mạnh việc quan sát thân tâm, nhận diện nguyên nhân của khổ đau và phát triển lòng từ bi.'
         },
         {
           name: 'Immanuel Kant — Hãy dám sử dụng trí tuệ của chính mình',
-          body: 'Trong bài luận What Is Enlightenment? (1784), Kant nhấn mạnh tinh thần khai sáng bằng lời kêu gọi con người thoát khỏi tình trạng lệ thuộc vào sự chỉ dẫn của người khác khi có khả năng tự suy xét. Tinh thần ấy thường được diễn đạt bằng câu Sapere aude – Hãy dám biết, hãy can đảm sử dụng trí tuệ của chính mình.',
-          lesson: 'Đừng giao toàn bộ quyền suy nghĩ cho đám đông, người có quyền lực, người nổi tiếng hay bất kỳ hệ thống AI nào.'
+          body: 'Trong bài luận What Is Enlightenment? (1784), Kant nhấn mạnh tinh thần khai sáng bằng lời kêu gọi con người thoát khỏi tình trạng lệ thuộc vào sự chỉ dẫn của người khác khi có khả năng tự suy xét. Tinh thần ấy thường được diễn đạt bằng câu Sapere aude – Hãy dám biết, hãy can đảm sử dụng trí tuệ của chính mình.'
         },
         {
           name: 'Nelson Mandela — Giáo dục và sự thay đổi xã hội',
-          body: 'Mandela thường được nhắc đến với tư tưởng rằng giáo dục có sức mạnh lớn trong việc thay đổi thế giới. Điều đáng suy ngẫm ở đây là tri thức không chỉ mở rộng cơ hội của một cá nhân. Nó còn có thể góp phần thay đổi cộng đồng, giảm bất bình đẳng và giúp con người có năng lực xây dựng một xã hội tốt đẹp hơn.',
-          lesson: 'Hãy nhìn việc học không chỉ như lợi ích cá nhân mà còn như một cơ hội đóng góp cho xã hội.'
+          body: 'Mandela thường được nhắc đến với tư tưởng rằng giáo dục có sức mạnh lớn trong việc thay đổi thế giới. Điều đáng suy ngẫm ở đây là tri thức không chỉ mở rộng cơ hội của một cá nhân. Nó còn có thể góp phần thay đổi cộng đồng, giảm bất bình đẳng và giúp con người có năng lực xây dựng một xã hội tốt đẹp hơn.'
         }
       ],
 
       MANIFESTO_BENEFITS: [
-        { title: 'Hiểu biết sâu sắc hơn', text: 'Thay vì chỉ ghi nhớ một khái niệm hay chấp nhận một lời giải thích, ta học cách truy tìm nguồn gốc, bản chất, cơ chế và mục đích của sự vật.' },
-        { title: 'Nhận diện những sai lầm trong suy nghĩ', text: 'Con người thường chịu ảnh hưởng bởi thiên kiến nhận thức, cảm xúc, định kiến xã hội và những lối suy luận thiếu chặt chẽ. Học tư duy giúp ta nhận ra những ảnh hưởng ấy và hạn chế kết luận vội vàng.' },
-        { title: 'Đưa ra quyết định tốt hơn trong cuộc sống', text: 'Từ việc lựa chọn nghề nghiệp, quản lý tài chính, tiếp nhận thông tin, xây dựng các mối quan hệ đến giải quyết bất đồng, tư duy sáng rõ giúp ta cân nhắc nhiều khía cạnh và nhìn thấy những hệ quả có thể xảy ra.' },
-        { title: 'Hiểu mình và hiểu người', text: 'Ta học cách phân biệt cảm xúc với sự thật, quan điểm cá nhân với bằng chứng, ý định với hành động. Nhờ đó, ta có thể thấu hiểu sự khác biệt và không dễ dàng phán xét người khác chỉ từ một góc nhìn.' },
-        { title: 'Sống có trách nhiệm và đường hoàng hơn', text: 'Tri thức không chỉ để chứng minh mình đúng hay vượt trội hơn người khác. Hiểu biết cần đi cùng sự trung thực, khiêm nhường, lòng tôn trọng và trách nhiệm.' },
-        { title: 'Tổng hợp tri thức & Sáng tạo có kiểm chứng', text: 'Tư duy không chỉ để soi lỗi hay phòng thủ. Khi nối được các mảnh tri thức rời rạc thành giả thuyết mới và dám thử nghiệm nhỏ ngoài đời thực, ta chuyển từ người chỉ phê bình sang người kiến tạo.' }
+        {
+          title: 'Hiểu biết đi tới tận gốc, thay vì lặp lại điều người khác nói',
+          text: 'Thay vì dừng ở việc ghi nhớ một định nghĩa, thuộc một công thức hay chấp nhận một lời giải thích nghe có vẻ xuôi tai, tư duy sáng rõ giúp ta truy tìm nguồn gốc, cơ chế và phạm vi đúng của điều mình đang tin: vì sao điều này đúng, nó dựa trên giả định nào, và trong hoàn cảnh nào nó không còn đứng vững?\n\nNhờ vậy, tri thức không còn là lớp vỏ vay mượn dễ lung lay khi gặp người phản bác, mà trở thành hiểu biết thật sự có gốc rễ — thứ ta có thể tự diễn giải bằng ngôn ngữ của mình và tự kiểm tra khi gặp dữ kiện mới.'
+        },
+        {
+          title: 'Nhận diện những điểm mù và sai lầm trong chính suy nghĩ của mình',
+          text: 'Không ai miễn nhiễm với thiên kiến nhận thức, áp lực đám đông hay cảm xúc nhất thời. Khi một nhận định hợp ý hoặc gắn với bản sắc cá nhân, bộ não thường tìm bằng chứng xác nhận thay vì kiểm tra chỗ sai; khi lo âu hay tức giận, ta rất dễ nhầm một suy diễn vội vàng với sự thật hiển nhiên.\n\nTư duy sáng rõ không biến con người thành cỗ máy vô cảm, mà mở ra một khoảng lặng cần thiết giữa phản ứng bản năng và kết luận. Trong khoảng lặng ấy, ta kịp tự hỏi mình đang dựa trên bằng chứng hay định kiến, và tránh được nhiều sai lầm đáng tiếc chỉ vì vội tin hoặc vội phán xét.'
+        },
+        {
+          title: 'Đưa ra quyết định vững vàng hơn giữa thông tin nhiễu và bất định',
+          text: 'Từ chọn nghề, quản lý tài chính, chăm sóc sức khỏe, đọc tin tức cho đến những ngã rẽ lớn trong đời, ta hiếm khi có đủ 100% thông tin. Nếu thiếu kỷ luật suy xét, ta rất dễ bị cuốn theo tiêu đề giật gân, lời cam kết chắc chắn giả tạo hoặc cảm giác tự tin thái quá.\n\nKhi biết tách dữ kiện khỏi suy đoán, cân nhắc tỷ lệ nền, so sánh phương án thay thế và lường trước cái giá phải trả nếu mình sai, quyết định của ta không bảo đảm lúc nào cũng thắng — nhưng trở nên tỉnh táo, có trách nhiệm và tránh được những cái bẫy hoàn toàn có thể nhìn thấy từ trước.'
+        },
+        {
+          title: 'Hiểu mình rõ hơn và đối thoại công bằng hơn với người khác',
+          text: 'Phần lớn những cuộc tranh cãi bế tắc không đến từ việc thiếu thông tin, mà từ việc hai phía trộn lẫn cảm xúc với sự thật, suy đoán động cơ thay vì xét lý lẽ, hoặc chỉ phản bác phiên bản yếu và méo mó nhất trong quan điểm của đối phương.\n\nTư duy sáng rõ giúp ta tách rạch ròi giữa con người với quan điểm, giữa ý định ta đoán với hành động và bằng chứng cụ thể. Khi biết lắng nghe để hiểu được lập luận mạnh nhất của người bất đồng, ta giảm bớt thành kiến, tránh phán xét phiến diện và nhìn thấy những khía cạnh mà một góc nhìn đơn lẻ không bao giờ thấy hết.'
+        },
+        {
+          title: 'Giữ sự tự chủ trí tuệ và sống có trách nhiệm hơn',
+          text: 'Trong bối cảnh mà mạng xã hội, quảng cáo, đám đông và cả các hệ thống AI đều có thể dẫn dắt sự chú ý rất tinh vi, năng lực tự suy xét là nền tảng của sự tự do tinh thần. Chấp nhận một niềm tin mà chưa từng kiểm tra cũng đồng nghĩa với việc trao quyền suy nghĩ của mình cho tiếng nói ồn ào nhất.\n\nĐi cùng sự trung thực trí tuệ, hiểu biết không dùng để chứng minh mình hơn người, mà giúp ta dám thừa nhận điều mình chưa biết, sẵn sàng sửa sai khi gặp bằng chứng tốt hơn, và sống đường hoàng, có trách nhiệm với những điều mình tin, mình lan truyền và mình lựa chọn.'
+        },
+        {
+          title: 'Tổng hợp tri thức và mở đường cho sáng tạo có căn cứ',
+          text: 'Phản biện không phải để soi lỗi cho thỏa mãn hay nghi ngờ mọi thứ đến mức đứng yên không dám hành động. Nếu chỉ dừng ở việc bác bỏ mà không xây dựng được giải pháp nào tốt hơn, tư duy rất dễ trượt sang hoài nghi khô cứng hoặc tê liệt phân tích.\n\nKhi hiểu sâu bản chất của nhiều mảng tri thức và nhận rõ giới hạn của những cách làm cũ, ta có thể kết nối các mảnh ghép rời rạc thành giả thuyết mới, đặt câu hỏi sắc bén hơn và kiểm chứng ý tưởng qua những thử nghiệm nhỏ ngoài đời thực — chuyển từ người chỉ tiếp nhận hay phê bình sang người biết kiến tạo.'
+        }
       ],
 
       MANIFESTO_QUESTIONS: [
