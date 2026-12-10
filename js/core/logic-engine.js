@@ -254,6 +254,66 @@
         };
       },
 
+      /* --- 2b. Interactive Counterexample Assignment Verifier (Auto-graded NL1/NL3) --- */
+      verifyCounterexample(premisesInput, conclusionText, assignment) {
+        const rawPremises = Array.isArray(premisesInput)
+          ? premisesInput.map(s => String(s || '').trim()).filter(Boolean)
+          : String(premisesInput || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const rawConc = String(conclusionText || '').trim();
+        if (!rawPremises.length || !rawConc) {
+          return { ok: false, error: 'Thiếu tiền đề hoặc kết luận để kiểm định phản ví dụ.' };
+        }
+        const premAsts = [];
+        const premLabels = [];
+        try {
+          rawPremises.forEach((line, idx) => {
+            const ast = this.parseExpr(line);
+            premAsts.push(ast);
+            premLabels.push(this.formatAst(ast));
+          });
+        } catch (e) {
+          return { ok: false, error: e.message };
+        }
+        let concAst, concLabel;
+        try {
+          concAst = this.parseExpr(rawConc);
+          concLabel = this.formatAst(concAst);
+        } catch (e) {
+          return { ok: false, error: e.message };
+        }
+        const varSet = new Set();
+        premAsts.forEach(a => this.collectVars(a, varSet));
+        this.collectVars(concAst, varSet);
+        const vars = Array.from(varSet).sort();
+        if (!assignment || typeof assignment !== 'object' || Array.isArray(assignment)) {
+          return { ok: false, error: 'Thiếu bảng gán chân trị hợp lệ để kiểm định phản ví dụ.' };
+        }
+        const env = {};
+        for (const v of vars) {
+          if (!Object.prototype.hasOwnProperty.call(assignment, v) || typeof assignment[v] !== 'boolean') {
+            return { ok: false, error: `Cần chọn giá trị Đúng/Sai hợp lệ cho đủ mọi biến (thiếu hoặc sai kiểu ở biến ${v}).` };
+          }
+          env[v] = assignment[v];
+        }
+
+        const premResults = premAsts.map((a, idx) => ({
+          label: premLabels[idx],
+          val: this.evalAst(a, env)
+        }));
+        const allPremTrue = premResults.every(p => p.val);
+        const concVal = this.evalAst(concAst, env);
+        return {
+          ok: true,
+          vars,
+          env,
+          premResults,
+          concLabel,
+          concVal,
+          allPremTrue,
+          isCounterexample: allPremTrue && !concVal
+        };
+      },
+
       /* --- 3. Exact 256-Model Categorical Syllogism Evaluator & Venn SVG --- */
       SYL_FIGURES: {
         1: { label: 'Hình 1 (M–P, S–M ⊢ S–P)', maj: ['M', 'P'], min: ['S', 'M'], conc: ['S', 'P'] },
@@ -446,18 +506,56 @@
             ? 'Vùng ∅ bị loại trừ, nhưng không có chấm tồn tại bắt buộc nếu tập S/M rỗng.'
             : 'Chấm đỏ (×) là ví dụ cá thể làm CẢ HAI tiền đề Đúng nhưng Kết luận Sai.';
 
+        const escSvg = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const fmtLbl = (code, fallback, raw) => {
+          const t = String(raw || '').trim();
+          if (!t || t.toUpperCase() === code) return `${code} (${fallback})`;
+          const short = t.length > 15 ? t.slice(0, 14) + '…' : t;
+          return `${code}: ${short}`;
+        };
+        const mLbl = fmtLbl('M', 'Trung từ', M);
+        const sLbl = fmtLbl('S', 'Chủ từ', S);
+        const pLbl = fmtLbl('P', 'Vị từ', P);
+        const mTitle = String(M || 'M (Trung từ)').trim() || 'M (Trung từ)';
+        const sTitle = String(S || 'S (Chủ từ)').trim() || 'S (Chủ từ)';
+        const pTitle = String(P || 'P (Vị từ)').trim() || 'P (Vị từ)';
+
+        const hatchedRegions = [];
+        for (let r = 1; r <= 7; r++) {
+          if (!evalRes.emptyByPremises.has(r)) continue;
+          const attrS = (r & 4) ? 'clip-path="url(#vc-s)"' : 'mask="url(#vm-not-s)"';
+          const attrM = (r & 2) ? 'clip-path="url(#vc-m)"' : 'mask="url(#vm-not-m)"';
+          const attrP = (r & 1) ? 'clip-path="url(#vc-p)"' : 'mask="url(#vm-not-p)"';
+          hatchedRegions.push(`<g ${attrS}><g ${attrM}><g ${attrP}><rect x="0" y="0" width="320" height="245" class="venn-empty" /></g></g></g>`);
+        }
+
         return `
           <div class="venn-wrap">
-            <svg viewBox="0 0 320 245" role="img" aria-label="Biểu đồ Venn 3 tập hợp S, M, P">
-              <circle cx="160" cy="92" r="66" class="venn-circle" />
-              <circle cx="122" cy="156" r="66" class="venn-circle" />
-              <circle cx="198" cy="156" r="66" class="venn-circle" />
-              <text x="160" y="18" text-anchor="middle" class="venn-label">M (Trung từ)</text>
-              <text x="48" y="232" text-anchor="middle" class="venn-label">S (Chủ từ)</text>
-              <text x="272" y="232" text-anchor="middle" class="venn-label">P (Vị từ)</text>
+            <svg viewBox="0 0 320 245" role="img" aria-label="Biểu đồ Venn 3 tập hợp S (${escSvg(sTitle)}), M (${escSvg(mTitle)}), P (${escSvg(pTitle)})">
+              <defs>
+                <pattern id="venn-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="7" class="venn-hatch-line" />
+                </pattern>
+                <clipPath id="vc-m"><circle cx="160" cy="92" r="66" /></clipPath>
+                <clipPath id="vc-s"><circle cx="122" cy="156" r="66" /></clipPath>
+                <clipPath id="vc-p"><circle cx="198" cy="156" r="66" /></clipPath>
+                <mask id="vm-not-m"><rect x="0" y="0" width="320" height="245" fill="#ffffff" /><circle cx="160" cy="92" r="66" fill="#000000" /></mask>
+                <mask id="vm-not-s"><rect x="0" y="0" width="320" height="245" fill="#ffffff" /><circle cx="122" cy="156" r="66" fill="#000000" /></mask>
+                <mask id="vm-not-p"><rect x="0" y="0" width="320" height="245" fill="#ffffff" /><circle cx="198" cy="156" r="66" fill="#000000" /></mask>
+              </defs>
+              <circle cx="160" cy="92" r="66" class="venn-circle-tint" />
+              <circle cx="122" cy="156" r="66" class="venn-circle-tint" />
+              <circle cx="198" cy="156" r="66" class="venn-circle-tint" />
+              ${hatchedRegions.join('')}
+              <circle cx="160" cy="92" r="66" class="venn-circle"><title>M: ${escSvg(mTitle)}</title></circle>
+              <circle cx="122" cy="156" r="66" class="venn-circle"><title>S: ${escSvg(sTitle)}</title></circle>
+              <circle cx="198" cy="156" r="66" class="venn-circle"><title>P: ${escSvg(pTitle)}</title></circle>
+              <text x="160" y="18" text-anchor="middle" class="venn-label">${escSvg(mLbl)}</text>
+              <text x="72" y="232" text-anchor="middle" class="venn-label">${escSvg(sLbl)}</text>
+              <text x="248" y="232" text-anchor="middle" class="venn-label">${escSvg(pLbl)}</text>
               ${marks.join('')}
             </svg>
-            <div class="muted" style="font-size:12px; text-align:center; margin-top:6px;">${caption}</div>
+            <div class="muted t-12 ta-center mt-6">${caption}</div>
           </div>
         `;
       }

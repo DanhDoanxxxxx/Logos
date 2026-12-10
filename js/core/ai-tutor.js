@@ -14,16 +14,28 @@
       DEFAULT_PROVIDER: 'gemini',
       DEFAULT_OPENAI_ENDPOINT: 'http://localhost:11434/v1/chat/completions',
       DEFAULT_THINKING_LEVEL: 'medium',
-      VALID_THINKING_LEVELS: ['low', 'medium', 'high'],
+      VALID_THINKING_LEVELS: ['low', 'medium', 'high', 'xhigh'],
+      ALLOWED_REMOTE_HOSTS: [
+        'generativelanguage.googleapis.com',
+        'api.openai.com',
+        'openrouter.ai',
+        'api.groq.com',
+        'api.together.xyz',
+        'api.deepseek.com',
+        'api.mistral.ai',
+        'api.x.ai'
+      ],
       GEMINI_MODEL_PRESETS: [
-        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
-        { id: 'gemini-4-neon', label: 'Gemini 4 Neon' },
-        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' }
+        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Khuyến nghị)' },
+        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Preview)' },
+        { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Preview)' }
       ],
       REQUEST_TIMEOUT_MS: 20000,
+      DEEP_TIMEOUT_MS: 45000,
       RETRY_DELAYS_MS: [800, 1600],
       MAX_TURNS_PER_SESSION: 10,
+      maxSessionMessages() { return this.MAX_TURNS_PER_SESSION * 2; },
       activeController: null,
       inFlight: false,
       _reqSeq: 0,
@@ -46,10 +58,19 @@
 
       isLocalEndpoint(urlStr) {
         const s = String(urlStr || '').trim();
-        if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(s)) return true;
+        if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(s)) return true;
         try {
           const u = new URL(s);
-          return u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+          return u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+        } catch (e) { return false; }
+      },
+
+      isAllowedEndpoint(urlStr) {
+        const s = String(urlStr || '').trim();
+        if (this.isLocalEndpoint(s)) return true;
+        try {
+          const u = new URL(s);
+          return u.protocol === 'https:' && this.ALLOWED_REMOTE_HOSTS.includes(u.hostname.toLowerCase());
         } catch (e) { return false; }
       },
 
@@ -82,7 +103,22 @@
       },
 
       supportsThinkingLevel(model) {
-        return /^gemini-4(?:[.-]|$)/i.test(String(model || '').trim());
+        return /^gemini-[34](?:[.-]|$)/i.test(String(model || '').trim());
+      },
+
+      getRequestTimeoutMs(provider, model) {
+        const base = Number(this.REQUEST_TIMEOUT_MS) || 20000;
+        if (base !== 20000) return base;
+        const p = provider || this.getProvider();
+        const m = String(model || this.getModel()).trim();
+        if (p === 'openai_compat' && this.isLocalEndpoint(this.getEndpoint())) return this.DEEP_TIMEOUT_MS;
+        if (p === 'gemini') {
+          const tl = this.getThinkingLevel();
+          if ((this.supportsThinkingLevel(m) && (tl === 'high' || tl === 'xhigh')) || /\bpro\b/i.test(m)) {
+            return this.DEEP_TIMEOUT_MS;
+          }
+        }
+        return base;
       },
 
       normalizeThinkingLevel(level) {
@@ -177,7 +213,15 @@
           .join('');
       },
 
-      async readSSEStream(res, extractor, onChunk, onActivity) {
+      extractGeminiFinishReason(obj) {
+        const block = obj?.promptFeedback?.blockReason;
+        if (typeof block === 'string' && block && block !== 'BLOCK_REASON_UNSPECIFIED') return block;
+        const fr = obj?.candidates?.[0]?.finishReason;
+        if (typeof fr === 'string' && fr && fr !== 'STOP' && fr !== 'FINISH_REASON_UNSPECIFIED') return fr;
+        return '';
+      },
+
+      async readSSEStream(res, extractor, onChunk, onActivity, onMeta) {
         if (!res.body || typeof res.body.getReader !== 'function') return null;
         const reader = res.body.getReader();
         const decoder = new TextDecoder('utf-8');
@@ -191,6 +235,7 @@
           if (!payload || payload === '[DONE]') return;
           try {
             const obj = JSON.parse(payload);
+            if (typeof onMeta === 'function') onMeta(obj);
             const piece = extractor(obj);
             if (piece) {
               fullText += piece;
@@ -225,6 +270,7 @@
         } else {
           const ep = this.getEndpoint();
           if (!/^https?:\/\//i.test(ep)) return { ok: false, reason: 'BAD_ENDPOINT', text: null };
+          if (!this.isAllowedEndpoint(ep)) return { ok: false, reason: 'CSP_BLOCKED', text: null };
           if (!apiKey && !this.isLocalEndpoint(ep)) return { ok: false, reason: 'NO_KEY', text: null };
         }
 
@@ -232,6 +278,7 @@
         const mySeq = ++this._reqSeq;
         const wantStream = typeof onChunk === 'function' && typeof TextDecoder !== 'undefined';
         const delays = Array.isArray(this.RETRY_DELAYS_MS) ? this.RETRY_DELAYS_MS : [800, 1600];
+        const timeoutMs = this.getRequestTimeoutMs(provider, model);
         this.userAborted = false;
         this.inFlight = true;
         let lastHttpReason = '';
@@ -239,9 +286,11 @@
         try {
         for (let i = 0; i <= delays.length; i++) {
           if (this.userAborted || this._reqSeq !== mySeq) return { ok: false, reason: 'ABORTED', text: null };
+          lastHttpReason = '';
           let timerId = null;
           let timedOut = false;
           let streamedSoFar = '';
+          let finishReason = '';
           const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
           this.activeController = controller;
           try {
@@ -249,7 +298,7 @@
               timerId = setTimeout(() => {
                 timedOut = true;
                 try { controller.abort(); } catch (e) {}
-              }, this.REQUEST_TIMEOUT_MS);
+              }, timeoutMs);
             }
 
             let url, headers, body;
@@ -309,7 +358,7 @@
               timerId = setTimeout(() => {
                 timedOut = true;
                 try { controller.abort(); } catch (e) {}
-              }, this.REQUEST_TIMEOUT_MS);
+              }, timeoutMs);
             };
 
             let text = '';
@@ -318,23 +367,32 @@
               const extractor = provider === 'gemini'
                 ? obj => this.extractGeminiText(obj)
                 : obj => obj?.choices?.[0]?.delta?.content || '';
+              const onMeta = provider === 'gemini'
+                ? (obj) => { const fr = this.extractGeminiFinishReason(obj); if (fr) finishReason = fr; }
+                : (obj) => { const fr = obj?.choices?.[0]?.finish_reason; if (fr && fr !== 'stop') finishReason = String(fr).toUpperCase(); };
               refreshTimer();
               const wrappedOnChunk = (acc) => {
                 streamedSoFar = acc;
                 if (typeof onChunk === 'function') onChunk(acc);
               };
-              text = await this.readSSEStream(res, extractor, wrappedOnChunk, refreshTimer) || '';
+              text = await this.readSSEStream(res, extractor, wrappedOnChunk, refreshTimer, onMeta) || '';
             } else {
               const data = await res.json();
-              text = provider === 'gemini'
-                ? this.extractGeminiText(data)
-                : (data?.choices?.[0]?.message?.content || '');
+              if (provider === 'gemini') {
+                finishReason = this.extractGeminiFinishReason(data);
+                text = this.extractGeminiText(data);
+              } else {
+                const fr = data?.choices?.[0]?.finish_reason;
+                if (fr && fr !== 'stop') finishReason = String(fr).toUpperCase();
+                text = data?.choices?.[0]?.message?.content || '';
+              }
               if (text && typeof onChunk === 'function') onChunk(text);
             }
 
             if (timerId) clearTimeout(timerId);
             if (this.activeController === controller) this.activeController = null;
             if (text) return { ok: true, reason: 'OK', text };
+            if (finishReason) return { ok: false, reason: 'FINISH_' + finishReason, text: null };
             return { ok: false, reason: 'EMPTY', text: null };
           } catch (e) {
             if (timerId) clearTimeout(timerId);
@@ -397,11 +455,23 @@
         if (reason === 'BAD_ENDPOINT') {
           return 'Địa chỉ API Endpoint chưa hợp lệ (phải bắt đầu bằng http:// hoặc https://). Đã chuyển sang chế độ ngoại tuyến.';
         }
+        if (reason === 'CSP_BLOCKED') {
+          return 'Endpoint này nằm ngoài danh sách tên miền cho phép trong CSP chặt của LOGOS (Gemini, OpenAI, OpenRouter, Groq, Together, DeepSeek, Mistral, xAI và localhost). Hãy dùng nhà cung cấp chuẩn hoặc proxy qua localhost — tạm chuyển sang ngoại tuyến.';
+        }
         if (reason === 'ABORTED') {
           return 'Bạn đã hủy yêu cầu tới API. Dưới đây là bộ câu hỏi Socratic ngoại tuyến để tự phản biện ngay.';
         }
         if (reason === 'TIMEOUT') {
-          return `Yêu cầu tới API quá thời gian chờ (${Math.round(this.REQUEST_TIMEOUT_MS / 1000)} giây). Đã chuyển sang chế độ ngoại tuyến.`;
+          return `Yêu cầu tới API quá thời gian chờ (${Math.round(this.getRequestTimeoutMs() / 1000)} giây). Đã chuyển sang chế độ ngoại tuyến.`;
+        }
+        if (reason === 'FINISH_SAFETY' || reason === 'FINISH_PROHIBITED_CONTENT' || reason === 'FINISH_BLOCKLIST' || reason === 'FINISH_CONTENT_FILTER') {
+          return `Bộ lọc an toàn của mô hình đã chặn phản hồi (${reason}). Bạn có thể diễn đạt trung tính hơn — tạm thời chuyển sang câu hỏi Socratic ngoại tuyến.`;
+        }
+        if (reason === 'FINISH_MAX_TOKENS' || reason === 'FINISH_LENGTH') {
+          return `Phản hồi chạm giới hạn độ dài hoặc ngân sách suy luận (${reason}) trước khi xuất văn bản. Thử giảm Thinking Level xuống Low/Medium — tạm thời chuyển sang chế độ ngoại tuyến.`;
+        }
+        if (String(reason || '').startsWith('FINISH_')) {
+          return `Mô hình dừng phản hồi không có nội dung (${reason}). Đã chuyển sang chế độ ngoại tuyến.`;
         }
         if (reason === 'HTTP_429') {
           return 'API đang chạm giới hạn tần suất hoặc hạn mức (HTTP_429). Vui lòng thử lại sau ít phút — tạm thời chuyển sang chế độ ngoại tuyến.';
@@ -434,45 +504,69 @@
         return `**Phản biện Socratic ngoại tuyến (Lượt ${turnIndex + 1}):**\n\n- Đã ghi nhận phản hồi của bạn (*“${String(followupText || '').slice(0, 110)}${String(followupText || '').length > 110 ? '…' : ''}”*).\n- ${pick}`;
       },
 
+      sanitizeHistoryForApi(historyMessages) {
+        const raw = Array.isArray(historyMessages) ? historyMessages : [];
+        const clean = [];
+        for (let i = 0; i < raw.length; i++) {
+          const m = raw[i];
+          if (!m || typeof m.text !== 'string' || !m.text.trim()) continue;
+          const isOfflineReply = m.role === 'model' && (m.offline === true || String(m.mode || '').includes('Ngoại tuyến'));
+          if (isOfflineReply) {
+            if (clean.length > 0 && clean[clean.length - 1].role === 'user') clean.pop();
+            continue;
+          }
+          if (clean.length > 0 && clean[clean.length - 1].role === m.role) {
+            clean[clean.length - 1] = { role: m.role, text: clean[clean.length - 1].text + '\n\n' + m.text };
+          } else {
+            clean.push({ role: m.role === 'model' ? 'model' : 'user', text: m.text });
+          }
+        }
+        if (clean.length > 0 && clean[0].role === 'model') clean.shift();
+        return clean;
+      },
+
       async reviewLab(scenario, stance, premises, conf, onChunk) {
         const sys = this.buildLabSystemPrompt();
         const prompt = `Tình huống: ${scenario.title}\nBối cảnh: ${scenario.context}\nLập trường người học (${conf}% chắc chắn): ${stance}\nLý lẽ: ${premises}`;
         const res = await this.callProvider(sys, [{ role: 'user', text: prompt }], onChunk);
-        if (res.ok) return { mode: this.providerLabel(), text: res.text, reason: res.reason || 'OK' };
+        if (res.ok) return { mode: this.providerLabel(), text: res.text, reason: res.reason || 'OK', offline: false };
 
         const reasonNote = this.formatFallbackReason(res.reason, false);
         return {
           mode: 'Gợi ý Socratic Ngoại tuyến (Tự phản biện)',
           reason: res.reason,
+          offline: true,
           text: `${reasonNote}\n\nĐã ghi nhận lập trường của bạn (**${conf}%** chắc chắn). Hãy rà soát lập luận qua 3 câu hỏi Socratic chuyên biệt:\n\n1. ${scenario.offlineQuestions[0]}\n2. ${scenario.offlineQuestions[1]}\n3. ${scenario.offlineQuestions[2]}\n\n*Ghi chú: Bạn có thể viết câu trả lời ở ô đối thoại bên dưới để tiếp tục tự phản biện nhiều lượt.*`
         };
       },
 
       async reviewCustomCase(draft, onChunk) {
         const sys = this.buildCustomSystemPrompt();
-        const prompt = `Vấn đề cá nhân: ${draft.title}\nLuận điểm (Claim): ${draft.claim}\nDữ kiện (Grounds): ${draft.grounds}\nCầu nối ngầm (Warrant): ${draft.warrant}\nNguồn độc lập (SIFT): ${draft.sources}\nSteelman đối lập: ${draft.steelman}\nĐiều kiện đổi ý: ${draft.falsifier}\nMức chắc chắn: ${draft.conf}%`;
+        const prompt = `Vấn đề cá nhân: ${draft.title}\nLuận điểm (Claim): ${draft.claim}\nDữ kiện (Grounds): ${draft.grounds}\nCầu nối ngầm (Warrant): ${draft.warrant}\nĐiều kiện ngoại lệ (Rebuttal): ${draft.rebuttal || '(chưa ghi)'}\nNguồn độc lập (SIFT): ${draft.sources}\nSteelman đối lập: ${draft.steelman}\nĐiều kiện đổi ý: ${draft.falsifier}\nMức chắc chắn: ${draft.conf}%`;
         const res = await this.callProvider(sys, [{ role: 'user', text: prompt }], onChunk);
-        if (res.ok) return { mode: this.providerLabel(), text: res.text, reason: res.reason || 'OK' };
+        if (res.ok) return { mode: this.providerLabel(), text: res.text, reason: res.reason || 'OK', offline: false };
 
         const reasonNote = this.formatFallbackReason(res.reason, true);
         return {
           mode: 'Gợi ý Socratic Ngoại tuyến (Tự soi Toulmin & SIFT)',
           reason: res.reason,
+          offline: true,
           text: `${reasonNote}\n\nHãy tự rà soát phân tích “**${draft.title || 'Vấn đề của bạn'}**” (**${draft.conf}%** chắc chắn) qua 4 câu hỏi Socratic:\n\n1. Cầu nối (Warrant) nối từ Dữ kiện sang Luận điểm của bạn có đòi hỏi thêm một giả định ngầm nào chưa kiểm chứng không?\n2. Bạn đã thực hiện Đọc ngang (SIFT) tìm ít nhất 2 nguồn độc lập khác góc nhìn, hay đang đọc quanh nguồn hợp ý?\n3. Người bảo vệ lập trường ngược lại có đồng ý rằng bản Steelman bạn viết đã thể hiện đúng phiên bản mạnh nhất của họ không?\n4. Mức chắc chắn ${draft.conf}% đã tính tới Tỷ lệ Nền (Base Rate) và rủi ro nếu bạn sai chưa?`
         };
       },
 
       async continueDialogue(isCustom, historyMessages, userFollowup, onChunk) {
         const sys = isCustom ? this.buildCustomSystemPrompt() : this.buildLabSystemPrompt();
-        const fullMsgs = (historyMessages || []).concat([{ role: 'user', text: userFollowup }]);
+        const fullMsgs = this.sanitizeHistoryForApi(historyMessages).concat([{ role: 'user', text: userFollowup }]);
         const res = await this.callProvider(sys, fullMsgs, onChunk);
-        if (res.ok) return { mode: this.providerLabel(), text: res.text, reason: res.reason || 'OK' };
+        if (res.ok) return { mode: this.providerLabel(), text: res.text, reason: res.reason || 'OK', offline: false };
 
         const turnIdx = Math.floor((historyMessages || []).length / 2);
         const reasonNote = res.reason === 'NO_KEY' ? '' : `${this.formatFallbackReason(res.reason, isCustom)}\n\n`;
         return {
           mode: 'Gợi ý Socratic Ngoại tuyến (Đa lượt)',
           reason: res.reason,
+          offline: true,
           text: `${reasonNote}${this.offlineFollowupProbe(turnIdx, userFollowup)}`
         };
       }
