@@ -15,6 +15,86 @@ const DATA = {
         example:    { label: 'Ví dụ giả định',       cls: 'b-example',    desc: 'Tình huống sư phạm minh họa cơ chế tư duy, không phải dữ liệu điều tra hay sự kiện có thật.' }
       },
 
+      SOURCE_LEVELS: {
+        PRIMARY:        { code: 'PRIMARY',        label: 'Văn bản gốc / Sơ cấp',        desc: 'Trích dẫn hoặc tư liệu được đối chiếu trực tiếp với văn bản gốc / ấn bản sơ cấp.' },
+        SECONDARY:      { code: 'SECONDARY',      label: 'Nghiên cứu thứ cấp có căn cứ', desc: 'Tổng hợp từ nguồn học thuật đáng tin cậy (SEP, nhà xuất bản đại học, bài báo phản biện).' },
+        INTERPRETATION: { code: 'INTERPRETATION', label: 'Diễn giải biên soạn',          desc: 'Cách tổng hợp hoặc diễn giải sư phạm của LOGOS, không phải nguyên văn tác giả.' },
+        PARAPHRASE:     { code: 'PARAPHRASE',     label: 'Diễn ý (không phải nguyên văn)', desc: 'Bản diễn ý hoặc dịch mở rộng lưu hành phổ biến, đã tách bạch khỏi nguyên văn gốc.' },
+        DISPUTED:       { code: 'DISPUTED',       label: 'Còn tranh luận học thuật',     desc: 'Còn ý kiến khác nhau về tác giả, niên đại, bối cảnh hoặc cách diễn giải trong học giới.' },
+        UNVERIFIED:     { code: 'UNVERIFIED',     label: 'Chưa đủ bằng chứng gốc',       desc: 'Chưa tìm thấy văn bản sơ cấp xác thực cho câu nói hoặc việc gán tên tác giả.' },
+        FICTION:        { code: 'FICTION',        label: 'Tình huống minh họa hư cấu',   desc: 'Nhân vật hoặc kịch bản giả định phục vụ thực hành tư duy, không phải dữ kiện thực tế.' }
+      },
+
+      COMPETENCY_RUBRIC: {
+        0: { level: 0, code: 'L0', label: 'Chưa đủ bằng chứng', cls: 'b-example', desc: 'Chưa đủ số lần thực hành hợp lệ (cần tối thiểu 2 bằng chứng độc lập cho mỗi năng lực).' },
+        1: { level: 1, code: 'L1', label: 'Bước đầu (Emerging)', cls: 'b-hypothesis', desc: 'Nhận diện một phần cấu trúc hoặc bằng chứng, còn cần gợi ý khung hỗ trợ.' },
+        2: { level: 2, code: 'L2', label: 'Đang phát triển (Developing)', cls: 'b-theory', desc: 'Vận dụng đúng trong tình huống quen thuộc nhưng chưa ổn định hoặc chưa đầy đủ phản chứng.' },
+        3: { level: 3, code: 'L3', label: 'Thể hiện rõ (Demonstrated)', cls: 'b-verified', desc: 'Vận dụng độc lập, có căn cứ/phản chứng rõ trong phạm vi phù hợp (không đồng nhất với “chuyên gia”).' }
+      },
+
+      COMPETENCIES: [
+        {
+          id: 'c1_premises',
+          code: 'NL1',
+          name: 'Nhận diện tiền đề và kết luận',
+          touchpoint: 'Xưởng Logic (Thử thách cấu trúc) & Phân tích Toulmin (Claim–Grounds)',
+          criteria: 'Tách rõ kết luận khỏi tiền đề, chẩn đoán đúng tính hợp lệ cấu trúc và chỉ ra cầu nối lập luận.',
+          actionView: 'logic',
+          actionSub: 'challenge',
+          actionLabel: 'Luyện Xưởng Logic →'
+        },
+        {
+          id: 'c2_fact_infer',
+          code: 'NL2',
+          name: 'Phân biệt sự kiện, suy luận và ý kiến',
+          touchpoint: 'Bài học (Thực hành Tab 5) & Tình huống Thinking Lab',
+          criteria: 'Tách bạch dữ kiện quan sát được khỏi suy diễn/giá trị cá nhân khi trình bày nhận định và lý lẽ.',
+          actionView: 'lab',
+          actionSub: 'scenarios',
+          actionLabel: 'Mở Tình huống Lab →'
+        },
+        {
+          id: 'c3_falsifier',
+          code: 'NL3',
+          name: 'Tìm kiếm phản chứng và phản ví dụ',
+          touchpoint: 'Thử thách Logic (phản ví dụ) & Trường điều kiện đổi ý (Falsifier)',
+          criteria: 'Chủ động dựng phản ví dụ cấu trúc hoặc nêu ngưỡng dữ kiện cụ thể đủ để bác bỏ/cập nhật kết luận.',
+          actionView: 'logic',
+          actionSub: 'challenge',
+          actionLabel: 'Luyện tìm phản ví dụ →'
+        },
+        {
+          id: 'c4_assumptions',
+          code: 'NL4',
+          name: 'Nhận diện giới hạn & giả định ẩn của bản thân',
+          touchpoint: 'Thinking Lab (Giả định ẩn, Steelman) & Thực hành Bài học',
+          criteria: 'Chỉ rõ giả định ngầm trong chính lập luận của mình và dựng được phiên bản mạnh nhất (Steelman) của góc nhìn khác.',
+          actionView: 'lab',
+          actionSub: 'scenarios',
+          actionLabel: 'Tự phản biện tại Lab →'
+        },
+        {
+          id: 'c5_transfer',
+          code: 'NL5',
+          name: 'Vận dụng khung tư duy vào tình huống mới (Transfer)',
+          touchpoint: 'Vấn đề cá nhân (Toulmin + SIFT), Tiền tử thi & Di sản 9 bước',
+          criteria: 'Áp dụng độc lập các khung phân tích vào bài toán thực tế ngoài bài mẫu (có bằng chứng, giới hạn hoặc ngưỡng dừng).',
+          actionView: 'lab',
+          actionSub: 'custom',
+          actionLabel: 'Mổ xẻ Vấn đề cá nhân →'
+        },
+        {
+          id: 'c6_calibration',
+          code: 'NL6',
+          name: 'Điều chỉnh quan điểm có căn cứ trước bằng chứng tốt hơn',
+          touchpoint: 'Nhật ký hiệu chỉnh niềm tin (không tính bản mẫu sẵn) & Luyện Hiệu chỉnh Brier Score (Thinking Lab)',
+          criteria: 'Ghi nhận bằng chứng/lập luận mới cụ thể, cập nhật quan điểm hoặc mức chắc chắn tương xứng và nêu điều kiện đổi ý tiếp theo.',
+          actionView: 'journal',
+          actionSub: 'beliefs',
+          actionLabel: 'Mở Nhật ký hiệu chỉnh →'
+        }
+      ],
+
       SCIENCE_METHODS: {
   "pretesting": {
     "id": "pretesting",
@@ -83,19 +163,19 @@ const DATA = {
 },
 
       NAV: [
-        { id: 'manifesto', label: 'Tư tưởng & Khởi nguyên', icon: '¶', group: 'Nền tảng' },
-        { id: 'path',      label: 'Lộ trình 14 Phân hệ',    icon: '▤', group: 'Nền tảng' },
-        { id: 'heritage',  label: 'Di sản Tư tưởng',        icon: '§', group: 'Thực hành' },
-        { id: 'logic',     label: 'Xưởng Logic',            icon: '⊢', group: 'Thực hành' },
-        { id: 'lab',       label: 'Phòng Thí nghiệm Tư duy',icon: '◎', group: 'Thực hành' },
-        { id: 'library',   label: 'Thư viện Tri thức',      icon: '≡', group: 'Tra cứu & Tự học' },
-        { id: 'journal',   label: 'Nhật ký & Ôn tập',       icon: '✎', group: 'Tra cứu & Tự học' }
+        { id: 'manifesto', label: 'Tư tưởng & Khởi nguyên', group: 'Nền tảng' },
+        { id: 'path',      label: 'Lộ trình 14 Phân hệ',    group: 'Nền tảng' },
+        { id: 'heritage',  label: 'Di sản Tư tưởng',        group: 'Thực hành' },
+        { id: 'logic',     label: 'Xưởng Logic',            group: 'Thực hành' },
+        { id: 'lab',       label: 'Phòng Thí nghiệm Tư duy',group: 'Thực hành' },
+        { id: 'library',   label: 'Thư viện Tri thức',      group: 'Tra cứu & Tự học' },
+        { id: 'journal',   label: 'Nhật ký & Ôn tập',       group: 'Tra cứu & Tự học' }
       ],
 
       MANIFESTO_THINKERS: [
         {
           name: 'Socrates — Hãy biết tự chất vấn chính mình',
-          body: '“Một cuộc đời không được suy xét thì không đáng sống.” Socrates không khuyến khích con người chấp nhận mọi điều chỉ vì chúng được số đông tin tưởng. Ông dùng đối thoại và những câu hỏi liên tiếp để kiểm tra niềm tin, làm rõ mâu thuẫn và giúp con người nhận ra giới hạn hiểu biết của mình.'
+          body: '“Một cuộc đời không được suy xét thì không đáng sống” (Plato, Apology 38a). Socrates lịch sử không viết sách; ta biết ông chủ yếu qua đối thoại sớm của Plato (cùng nguồn đối chiếu Xenophon và Aristophanes), khác với các đối thoại thời kỳ giữa như Republic nơi nhân vật “Socrates” truyền tải học thuyết chính trị và siêu hình riêng của Plato. Tinh thần chất vấn liên tục (elenchos) giúp kiểm tra niềm tin, làm rõ mâu thuẫn và nhận ra giới hạn hiểu biết của chính mình.'
         },
         {
           name: 'Aristotle — Con người có khát vọng hiểu biết',
@@ -111,7 +191,7 @@ const DATA = {
         },
         {
           name: 'Đức Phật — Tự mình tìm hiểu và thực hành',
-          body: 'Trong truyền thống kinh điển Phật giáo, người học được khuyến khích không chỉ chấp nhận một điều vì truyền thống, lời truyền miệng hay uy tín của người nói, mà cần xem xét, hiểu rõ và thực hành với trí tuệ. Đồng thời, con đường tu tập nhấn mạnh việc quan sát thân tâm, nhận diện nguyên nhân của khổ đau và phát triển lòng từ bi.'
+          body: 'Trong kinh điển sơ kỳ Phật giáo (tạng Nikāya / Āgama, như Kinh Kalama AN 3.65), người học được khuyến khích không chấp nhận một giáo thuyết chỉ vì truyền thống, lời truyền miệng hay uy tín người nói, mà cần tự quán sát trải nghiệm, tham khảo bậc trí và xét hệ quả thiện – bất thiện. Mục tiêu truyền thống của con đường này là giải thoát khổ đau (dukkha) và phát triển từ bi — cần tách bạch với các diễn giải tâm lý học lâm sàng hiện đại.'
         },
         {
           name: 'Immanuel Kant — Hãy dám sử dụng trí tuệ của chính mình',

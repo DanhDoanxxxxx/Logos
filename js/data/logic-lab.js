@@ -119,6 +119,14 @@ Object.assign(DATA, {
           text: '“Mọi kẻ lừa đảo tài chính đều dùng ngôn ngữ hứa hẹn lợi nhuận cao. Người thuyết trình hôm nay cũng dùng ngôn ngữ hứa hẹn lợi nhuận cao. Vậy người thuyết trình hôm nay chắc chắn là kẻ lừa đảo tài chính.”',
           answer: 'invalid',
           formRef: { tab: 'syllogism', preset: 'sy_undist' },
+          formulaCheck: {
+            premises: ['P -> Q', 'Q'],
+            conclusion: 'P',
+            varLabels: {
+              P: 'Người thuyết trình là kẻ lừa đảo tài chính',
+              Q: 'Người thuyết trình dùng ngôn ngữ hứa hẹn lợi nhuận cao'
+            }
+          },
           formula: 'Mọi P là M; Mọi S là M ⊢ Mọi S là P (Trung từ không chu diên / Khẳng định hệ quả)',
           analysis: 'KHÔNG HỢP LỆ về cấu trúc (lỗi Trung từ không chu diên / Khẳng định hệ quả). Phản ví dụ: một người thiếu kinh nghiệm hoặc quá lạc quan cũng có thể hứa hẹn lợi nhuận cao mà không có chủ ý lừa đảo. Lưu ý thực tế: đây vẫn là tín hiệu cảnh báo rủi ro hợp lý để thận trọng, nhưng chưa đủ kết luận diễn dịch chắc chắn 100%.'
         },
@@ -127,6 +135,14 @@ Object.assign(DATA, {
           text: '“Để dự án thành công, đội ngũ cần giỏi kỹ thuật hoặc giỏi thấu hiểu khách hàng. Đội ngũ này cực kỳ giỏi kỹ thuật. Do đó, chắc chắn họ yếu về thấu hiểu khách hàng.”',
           answer: 'invalid',
           formRef: { tab: 'forms', id: 'ad' },
+          formulaCheck: {
+            premises: ['P v Q', 'P'],
+            conclusion: '¬Q',
+            varLabels: {
+              P: 'Đội ngũ giỏi kỹ thuật',
+              Q: 'Đội ngũ giỏi thấu hiểu khách hàng'
+            }
+          },
           formula: 'P ∨ Q, P ⊢ ¬Q (Ngụy biện Khẳng định tuyển)',
           analysis: 'KHÔNG HỢP LỆ. Tiền đề 1 dùng “hoặc” bao hàm (không hề cấm hai năng lực cùng tồn tại). Phản ví dụ: P = Đúng và Q = Đúng (đội ngũ giỏi CẢ kỹ thuật lẫn thấu hiểu khách hàng) làm cả hai tiền đề Đúng nhưng kết luận Sai.'
         },
@@ -135,6 +151,14 @@ Object.assign(DATA, {
           text: '“Nếu bạn tốt nghiệp trường đại học danh tiếng, bạn sẽ có nền tảng kiến thức tốt. Minh không học đại học danh tiếng. Vì vậy, Minh chắc chắn không có nền tảng kiến thức tốt.”',
           answer: 'invalid',
           formRef: { tab: 'forms', id: 'da' },
+          formulaCheck: {
+            premises: ['P -> Q', '¬P'],
+            conclusion: '¬Q',
+            varLabels: {
+              P: 'Minh tốt nghiệp trường đại học danh tiếng',
+              Q: 'Minh có nền tảng kiến thức tốt'
+            }
+          },
           formula: 'P → Q, ¬P ⊢ ¬Q (Ngụy biện Phủ định tiền kiện)',
           analysis: 'KHÔNG HỢP LỆ. Học trường danh tiếng có thể là một con đường (điều kiện đủ), nhưng không phải con đường duy nhất. Phản ví dụ: Minh tự học bài bản và đọc sâu tài liệu gốc (P = Sai, Q = Đúng).'
         },
@@ -175,6 +199,14 @@ Object.assign(DATA, {
           text: '“Nếu bệnh nhân bị viêm phổi do vi khuẩn, chỉ số bạch cầu sẽ tăng cao. Xét nghiệm cho thấy chỉ số bạch cầu của bệnh nhân đang tăng cao. Vậy bệnh nhân chắc chắn bị viêm phổi do vi khuẩn.”',
           answer: 'invalid',
           formRef: { tab: 'forms', id: 'ac' },
+          formulaCheck: {
+            premises: ['P -> Q', 'Q'],
+            conclusion: 'P',
+            varLabels: {
+              P: 'Bệnh nhân bị viêm phổi do vi khuẩn',
+              Q: 'Chỉ số bạch cầu của bệnh nhân tăng cao'
+            }
+          },
           formula: 'P → Q, Q ⊢ P (Ngụy biện Khẳng định hệ quả)',
           analysis: 'KHÔNG HỢP LỆ. Tăng bạch cầu là dấu hiệu gợi ý quan trọng nhưng không đặc hiệu duy nhất cho viêm phổi vi khuẩn — nhiều nguyên nhân khác (nhiễm trùng đường tiết niệu, viêm ruột thừa, phản ứng thuốc) cũng làm tăng bạch cầu.'
         },
@@ -1189,5 +1221,128 @@ Object.assign(DATA, {
     "eLabel": "đạt ý nghĩa thống kê (p < 0,05)",
     "note": "Trong lĩnh vực thăm dò chỉ có 5% giả thuyết đúng (50/1.000), với độ mạnh 80% và α = 5% (độ đặc hiệu 95%), sẽ có 40 phát hiện thật vs 47,5 dương tính giả → hơn 54% kết quả p < 0,05 vẫn là sai (PPV ≈ 45,7%)!"
   }
-]
+],
+
+      CALIBRATION_QUESTIONS: [
+        {
+          id: 'cal1',
+          topic: 'L1 · Logic diễn dịch',
+          statement: 'Mọi lập luận diễn dịch có tất cả tiền đề Đúng và kết luận cũng Đúng thực tế thì chắc chắn có cấu trúc Hợp lệ (Valid).',
+          answer: false,
+          source: 'Bài L1 · Copi, Cohen & McMahon (Introduction to Logic)',
+          explain: 'SAI. Một lập luận có thể có tiền đề và kết luận đều đúng thực tế nhưng kết luận không rút ra tất yếu từ tiền đề (ví dụ: “Hà Nội ở Việt Nam; nước sôi ở 100°C; vậy Trái Đất quay quanh Mặt Trời”).'
+        },
+        {
+          id: 'cal2',
+          topic: 'L1 · Logic cổ điển',
+          statement: 'Trong logic mệnh đề cổ điển, từ hai tiền đề mâu thuẫn nhau (P và ¬P), bất kỳ kết luận Q nào cũng được xếp là Hợp lệ hình thức (Ex Falso Quodlibet).',
+          answer: true,
+          source: 'Xưởng Logic · Nguyên lý Bùng nổ (Logic mệnh đề cổ điển)',
+          explain: 'ĐÚNG. Vì không tồn tại dòng bảng chân trị nào mà cả P và ¬P cùng Đúng, nên không có dòng phản ví dụ (tuy nhiên lập luận đó không bao giờ Đúng đắn / Sound).'
+        },
+        {
+          id: 'cal3',
+          topic: 'L10 · Xác suất Bayes',
+          statement: 'Với xét nghiệm có độ nhạy 99% và độ đặc hiệu 99% áp dụng cho căn bệnh có tỷ lệ nền 0,1% (1/1.000), một người dương tính có xác suất mắc bệnh thực sự trên 50%.',
+          answer: false,
+          source: 'Bài L10 · Gigerenzer & Hoffrage (1995), Tần suất tự nhiên',
+          explain: 'SAI. Trên 1.000 người chỉ có 1 người bệnh (~0,99 dương tính thật) nhưng có 999 người khỏe (~9,99 dương tính giả) → xác suất mắc bệnh thực sự chỉ khoảng 9,0%.'
+        },
+        {
+          id: 'cal4',
+          topic: 'L3 · Thiên kiến Xác nhận',
+          statement: 'Trong thí nghiệm bộ ba số “2–4–6” của Peter Wason (1960), phần lớn người tham gia có xu hướng thử các bộ số phù hợp với giả thuyết của mình hơn là thử bộ số nhằm bác bỏ nó.',
+          answer: true,
+          source: 'Bài L3 · Wason (1960), QJEP',
+          explain: 'ĐÚNG. Người tham gia thường chỉ thử các bộ số tuân theo quy tắc hẹp họ nghĩ ra (như 4–6–8, 10–12–14) thay vì thử bộ số phá vỡ giả thuyết để kiểm chứng.'
+        },
+        {
+          id: 'cal5',
+          topic: 'Di sản · Kiểm chứng nguồn',
+          statement: 'Câu trích dẫn “Rất nhiều người tưởng mình đang tư duy khi họ chỉ đơn thuần là đang sắp xếp lại các định kiến của mình” xuất hiện nguyên văn trong sách Pragmatism (1907) của William James.',
+          answer: false,
+          source: 'Di sản Tư tưởng · Respectfully Quoted (1989) & Zion’s Herald (1906)',
+          explain: 'SAI. Câu này không có trong tác phẩm của William James; bản in sớm nhất ghi nhận trên tuần báo Zion’s Herald (7/11/1906) dẫn lời W. F. Oldham.'
+        },
+        {
+          id: 'cal6',
+          topic: 'L13 · Đọc số liệu',
+          statement: 'Trong Bộ tứ Anscombe (1973), bốn tập dữ liệu có hình dạng phân bố đồ thị hoàn toàn khác nhau nhưng lại có trung bình, phương sai và hệ số tương quan gần như giống hệt nhau.',
+          answer: true,
+          source: 'Bài L13 · Francis J. Anscombe (1973), The American Statistician',
+          explain: 'ĐÚNG. Đây là minh chứng kinh điển cho thấy không bao giờ nên chỉ đọc mỗi số trung bình hoặc hệ số tương quan mà bỏ qua trực quan hóa phân bố.'
+        },
+        {
+          id: 'cal7',
+          topic: 'L6 · Nghịch lý Simpson',
+          statement: 'Nghịch lý Simpson chỉ xảy ra khi dữ liệu bị lỗi nhập liệu hoặc bị cố tình gian lận số liệu.',
+          answer: false,
+          source: 'Bài L6 · Pearl & Mackenzie (2018)',
+          explain: 'SAI. Nghịch lý Simpson là hiện tượng toán học có thật hoàn toàn hợp lệ về số học, xuất hiện khi gộp các phân nhóm có cỡ mẫu và biến gây nhiễu khác nhau.'
+        },
+        {
+          id: 'cal8',
+          topic: 'L13 · p-value',
+          statement: 'Kết quả thống kê có p < 0,05 KHÔNG đồng nghĩa với việc xác suất giả thuyết vô hiệu (H0) đúng là nhỏ hơn 5%.',
+          answer: true,
+          source: 'Bài L13 · Wasserstein & Lazar (2016), Tuyên bố ASA về p-value',
+          explain: 'ĐÚNG. p-value đo xác suất thấy dữ liệu cực đoan như vậy NẾU H0 đúng — không phải xác suất H0 đúng sau khi thấy dữ liệu (nhầm hai đại lượng này là lỗi đảo xác suất có điều kiện).'
+        },
+        {
+          id: 'cal9',
+          topic: 'Di sản · Socrates & Plato',
+          statement: 'Tác phẩm Cộng hòa (Republic) của Plato là bản ghi chép nguyên văn quan điểm riêng của Socrates lịch sử, không phải học thuyết triết học–chính trị của Plato.',
+          answer: false,
+          source: 'Di sản Tư tưởng · SEP (Socrates & Plato)',
+          explain: 'SAI. Socrates lịch sử không viết sách; học giới phân biệt đối thoại thời kỳ đầu (gần tinh thần chất vấn của Socrates hơn) với đối thoại thời kỳ giữa như Republic, nơi nhân vật “Socrates” phát ngôn cho học thuyết riêng của Plato.'
+        },
+        {
+          id: 'cal10',
+          topic: 'L14 · Đính chính thông tin',
+          statement: 'Nghiên cứu quy mô lớn của Wood & Porter (2019, trên 10.100 người) cho thấy nhìn chung người đọc vẫn cập nhật nhận thức sự kiện khi gặp đính chính rõ ràng, thay vì luôn bị hiệu ứng phản tác dụng (Backfire Effect).',
+          answer: true,
+          source: 'Bài L14 · Wood & Porter (2019), Political Behavior',
+          explain: 'ĐÚNG. Backfire Effect từng được nhắc nhiều sau nghiên cứu nhỏ hơn năm 2010 nhưng hiếm khi tái lập trên quy mô lớn năm 2019.'
+        },
+        {
+          id: 'cal11',
+          topic: 'Xưởng Logic · Tam đoạn luận',
+          statement: 'Theo logic Boolean hiện đại, từ hai tiền đề toàn xưng (“Mọi M là P” và “Mọi S là M”) ta luôn suy ra hợp lệ vô điều kiện rằng “Có ít nhất một S là P”.',
+          answer: false,
+          source: 'Xưởng Logic · Ngụy biện Tồn tại (AAI-1)',
+          explain: 'SAI. Trong logic hiện đại, câu toàn xưng “Mọi S là M” không bảo đảm tập S có phần tử tồn tại thật; rút ra “Một số S là P” mắc Ngụy biện Tồn tại.'
+        },
+        {
+          id: 'cal12',
+          topic: 'L11 · Điểm mù Thiên kiến',
+          statement: 'Theo nghiên cứu của West, Meserve & Stanovich (2012), năng lực tư duy phân tích cao hơn không tự động làm giảm Điểm mù Thiên kiến (Bias Blind Spot).',
+          answer: true,
+          source: 'Bài L11 · West, Meserve & Stanovich (2012), JPSP',
+          explain: 'ĐÚNG. Hiểu biết về thiên kiến giúp ta nhận ra nó ở người khác rất nhanh, nhưng không tự động bảo vệ ta khỏi thiên kiến của chính mình.'
+        },
+        {
+          id: 'cal13',
+          topic: 'L13 · Nguy cơ tương đối',
+          statement: 'Nếu một can thiệp y tế giảm 50% nguy cơ tương đối của một biến cố, điều đó chắc chắn có nghĩa là cứ 100 người dùng thì có 50 người tránh được biến cố.',
+          answer: false,
+          source: 'Bài L13 · Gigerenzer et al. (2007), PSPI',
+          explain: 'SAI. Nếu nguy cơ nền là 2% giảm xuống 1%, mức giảm tương đối là 50% nhưng giảm tuyệt đối chỉ là 1 điểm phần trăm (1 người trên 100 người).'
+        },
+        {
+          id: 'cal14',
+          topic: 'L8 · Đọc ngang',
+          statement: 'Nghiên cứu của Wineburg & McGrew (2019) cho thấy các chuyên gia kiểm chứng thông tin thường rời trang web đang đọc rất sớm để mở nguồn độc lập đối chiếu thay vì đọc kỹ từ đầu đến cuối trang đó.',
+          answer: true,
+          source: 'Bài L8 · Wineburg & McGrew (2019), Teachers College Record',
+          explain: 'ĐÚNG. Đọc dọc quá kỹ một trang chưa biết rõ uy tín dễ khiến người đọc bị giao diện chuyên nghiệp và dẫn nguồn vòng tròn đánh lừa.'
+        },
+        {
+          id: 'cal15',
+          topic: 'L12 · Thiết kế Thực nghiệm',
+          statement: 'Trong thử nghiệm lâm sàng ngẫu nhiên (RCT), chỉ phân tích những người uống đủ thuốc (Per-Protocol) luôn ít thiên lệch hơn phân tích Theo ý định điều trị (ITT).',
+          answer: false,
+          source: 'Bài L12 · Hernán & Robins (2020), Causal Inference',
+          explain: 'SAI. Người bỏ dở thường khác biệt có hệ thống (như gặp tác dụng phụ hoặc bệnh nặng hơn); loại họ đi phá vỡ sự cân bằng ngẫu nhiên ban đầu, trong khi phân tích ITT bảo toàn sự cân bằng đó.'
+        }
+      ]
 });
