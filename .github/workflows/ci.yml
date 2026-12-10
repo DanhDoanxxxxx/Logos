@@ -1,0 +1,68 @@
+name: LOGOS CI — Quality, Security, Unit & E2E
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-unit:
+    name: Release Gates, Unit Tests, Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run zero-dependency release gate checks
+        run: node scripts/verify-release.mjs
+
+      - name: Run zero-dependency core test suite
+        run: node tests/run-tests.js
+
+      - name: Install devDependencies for lint & typecheck
+        run: npm install --no-audit --no-fund
+
+      - name: Run ESLint (layering & safety rules)
+        run: npm run lint
+
+      - name: Run TypeScript checkJs type verification
+        run: npm run typecheck
+
+  e2e-and-a11y:
+    name: Real Browser E2E, Strict CSP & WCAG A11y
+    runs-on: ubuntu-latest
+    needs: quality-and-unit
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright & axe-core
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Start static server and run E2E + A11y suite
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173/index.html >/dev/null && break
+            sleep 0.5
+          done
+          npx playwright test tests/e2e-browser.spec.mjs
