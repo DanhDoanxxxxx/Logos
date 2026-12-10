@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com http://localhost:* http://127.0.0.1:* https://*;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://openrouter.ai https://api.groq.com https://api.together.xyz https://api.deepseek.com https://api.mistral.ai https://api.x.ai https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:* http://127.0.0.1:*;" />
   <title>LOGOS — Học để hiểu. Học để sáng tỏ. Học để làm người.</title>
-  <meta name="theme-color" content="#2C4A63" />
+  <meta name="theme-color" content="#26465E" />
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -20,17 +20,17 @@
   <!-- Crisp Minimalist Sticky Top Header -->
   <header class="top-header">
     <div class="header-left">
-      <button type="button" class="hamburger-btn" id="menu-toggle-btn" data-act="toggleDrawer" aria-label="Mở trình đơn điều hướng" aria-expanded="false" aria-controls="nav-rail">≡</button>
+      <button type="button" class="hamburger-btn" id="menu-toggle-btn" data-act="toggleDrawer" aria-label="Mở trình đơn điều hướng" aria-expanded="false" aria-controls="nav-rail"><svg class="ui-ico ui-ico-lg" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button>
       <button type="button" class="brand" data-act="navigate" data-a="manifesto">
-        <span class="brand-mark">Λ</span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4.5L18.5 19.5H15.8L12 10.6L8.2 19.5H5.5L12 4.5Z" fill="currentColor"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor" opacity="0.72"/></svg></span>
         <span class="brand-wordmark">LOGOS</span>
       </button>
     </div>
     <div class="header-right">
-      <button type="button" class="pill-btn" data-act="openSearchModal" title="Tìm kiếm toàn bộ LOGOS (phím tắt /)">⌕ Tìm</button>
+      <button type="button" class="pill-btn" data-act="openSearchModal" title="Tìm kiếm toàn bộ LOGOS (phím tắt /)"><svg class="ui-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span>Tìm</span></button>
       <button type="button" class="pill-btn" data-act="openBadgesModal" data-a="badges" aria-label="Quy ước và Cơ sở Khoa học"><span>Quy ước<span class="hide-xs"> &amp; Khoa học</span></span></button>
-      <button type="button" class="icon-btn" id="font-toggle-btn" data-act="cycleFontSize" title="Thay đổi cỡ chữ đọc (Nhỏ / Vừa / Lớn)" aria-label="Thay đổi cỡ chữ đọc" style="font-family:var(--font-serif); font-weight:700;">A</button>
-      <button type="button" class="icon-btn" id="theme-toggle-btn" data-act="toggleTheme" aria-label="Chuyển chế độ sáng tối">☾</button>
+      <button type="button" class="icon-btn font-toggle-btn" id="font-toggle-btn" data-act="cycleFontSize" title="Thay đổi cỡ chữ đọc (Nhỏ / Vừa / Lớn)" aria-label="Thay đổi cỡ chữ đọc">A</button>
+      <button type="button" class="icon-btn" id="theme-toggle-btn" data-act="toggleTheme" aria-label="Chuyển chế độ sáng tối"><svg class="ui-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 11.9A6.5 6.5 0 0 1 8.1 4.2a6.5 6.5 0 1 0 7.7 7.7Z"/></svg></button>
     </div>
   </header>
 
@@ -41,15 +41,16 @@
   <aside id="nav-rail" class="nav-rail" aria-label="Điều hướng LOGOS">
     <div class="rail-head">
       <button type="button" class="brand" data-act="navigate" data-a="manifesto">
-        <span class="brand-mark">Λ</span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4.5L18.5 19.5H15.8L12 10.6L8.2 19.5H5.5L12 4.5Z" fill="currentColor"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor" opacity="0.72"/></svg></span>
         <span class="brand-wordmark">LOGOS</span>
       </button>
-      <button type="button" class="rail-close" data-act="closeDrawer" aria-label="Đóng trình đơn">✕</button>
+      <button type="button" class="rail-close" data-act="closeDrawer" aria-label="Đóng trình đơn"><svg class="ui-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     </div>
     <nav id="rail-nav-list" class="rail-list"></nav>
     <div class="rail-foot">
-      <div><strong>LOGOS v3.6.0</strong></div>
+      <div><strong>LOGOS v4.0.0</strong></div>
       <div>Học để hiểu · Học để sáng tỏ · Học để làm người</div>
+      <div class="mt-4"><button type="button" class="link-btn t-115" data-act="openBadgesModal" data-a="privacy">Minh bạch dữ liệu &amp; Bảo mật</button></div>
     </div>
   </aside>
 
@@ -65,27 +66,39 @@
     <div id="modal-box" class="modal-box" role="dialog" aria-modal="true" aria-label="Hộp thoại LOGOS"></div>
   </div>
   <div id="toast-root" class="toast-box" role="status" aria-live="polite" aria-atomic="true"></div>
-  <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
-  <input type="file" id="import-pack-input" accept=".json,application/json" style="display:none;" />
+  <input type="file" id="import-json-input" accept=".json,application/json" hidden />
+  <input type="file" id="import-pack-input" accept=".json,application/json" hidden />
 
-  <!-- 1. Dữ liệu học thuật & nội dung (Dễ dàng mở rộng thêm bài học, khái niệm, tình huống) -->
-  <script src="js/data/core.js"></script>
-  <script src="js/data/lessons.js"></script>
-  <script src="js/data/heritage.js"></script>
-  <script src="js/data/logic-lab.js"></script>
-  <script src="js/data/library-recall.js"></script>
+  <!-- 1. Dữ liệu học thuật & nội dung (defer: tải song song không chặn First Paint, giữ đúng thứ tự thực thi) -->
+  <script src="js/data/core.js" defer></script>
+  <script src="js/data/lessons.js" defer></script>
+  <script src="js/data/heritage.js" defer></script>
+  <script src="js/data/logic-lab.js" defer></script>
+  <script src="js/data/library-recall.js" defer></script>
 
-  <!-- 2. Lõi lưu trữ, bộ suy diễn Logic & Gia sư Socratic -->
-  <script src="js/core/store.js"></script>
-  <script src="js/core/logic-engine.js"></script>
-  <script src="js/core/ai-tutor.js"></script>
+  <!-- 2. Lõi sự kiện, lưu trữ, bộ suy diễn Logic & Gia sư Socratic -->
+  <script src="js/core/events.js" defer></script>
+  <script src="js/core/store.js" defer></script>
+  <script src="js/core/store-storage.js" defer></script>
+  <script src="js/core/store-competency.js" defer></script>
+  <script src="js/core/store-export-recall.js" defer></script>
+  <script src="js/core/logic-engine.js" defer></script>
+  <script src="js/core/ai-tutor.js" defer></script>
 
   <!-- 3. Giao diện người dùng & Khởi chạy an toàn -->
-  <script src="js/ui/shell.js"></script>
-  <script src="js/ui/views-learn.js"></script>
-  <script src="js/ui/view-heritage.js"></script>
-  <script src="js/ui/view-logic.js"></script>
-  <script src="js/ui/view-lab.js"></script>
-  <script src="js/ui/views-review.js"></script>
+  <script src="js/ui/shell.js" defer></script>
+  <script src="js/ui/shell-events.js" defer></script>
+  <script src="js/ui/shell-modals.js" defer></script>
+  <script src="js/ui/view-manifesto.js" defer></script>
+  <script src="js/ui/views-learn.js" defer></script>
+  <script src="js/ui/view-heritage.js" defer></script>
+  <script src="js/ui/view-logic.js" defer></script>
+  <script src="js/ui/view-logic-challenges.js" defer></script>
+  <script src="js/ui/view-lab.js" defer></script>
+  <script src="js/ui/view-lab-tools.js" defer></script>
+  <script src="js/ui/view-lab-ai.js" defer></script>
+  <script src="js/ui/view-library.js" defer></script>
+  <script src="js/ui/views-review.js" defer></script>
+  <script src="js/ui/view-backup-packs.js" defer></script>
 </body>
 </html>

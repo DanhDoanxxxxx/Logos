@@ -4,7 +4,7 @@
    DATA (3/5): Di sản Tư tưởng (Nguyên tắc II-B — Phân tầng, 10 Phương diện & Trích dẫn)
    ========================================================================= */
 Object.assign(DATA, {
-      /* PRINCIPLE II-B: 3-TRADITION STRATIFICATION, 6 TEN-ASPECT PROFILES & VERIFIED QUOTES */
+      /* PRINCIPLE II-B: 3-TRADITION STRATIFICATION, 10 TEN-ASPECT PROFILES & VERIFIED QUOTES */
       HERITAGE_TRADITIONS: {
   "confucian": {
     "id": "confucian",
@@ -64,7 +64,7 @@ Object.assign(DATA, {
         "context": "Trước sức ảnh hưởng triết học sâu rộng của Phật giáo và Đạo giáo, các học giả đời Tống–Minh xây dựng hệ thống siêu hình học và tâm tính học tinh vi cho Nho học.",
         "texts": "Nhánh Lý học: Trình Hạo, Trình Di, Chu Hi (Tứ Thư Tập Chú). Nhánh Tâm học: Lục Cửu Uyên, Vương Dương Minh (Truyền Tập Lục).",
         "core": "Giá trị tích cực: Hệ thống hóa triết học Lý – Khí – Tâm – Tính; đề cao “Cách vật trí tri” (Chu Hi) và “Tri hành hợp nhất” (Vương Dương Minh); phát triển giáo dục thư viện Đông Á.",
-        "critique": "Vấn đề cần phản biện: Cách diễn giải khắt khe quan hệ “Thiên lý – Nhân dục”; nguy cơ tuyệt đối hóa chuẩn mực đạo đức; các diễn giải phụ quyền hạn chế vị thế phụ nữ (như câu chữ của Trình Di về tiết hạnh bị đẩy lên cực đoan sau này); và sự xơ cứng học thuật khi triều đình độc tôn kinh điển qua khoa cử.",
+        "critique": "Vấn đề cần phản biện: Cách diễn giải khắt khe quan hệ “Thiên lý – Nhân dục”; nguy cơ tuyệt đối hóa chuẩn mực đạo đức; các phát biểu khắt khe về tiết hạnh quả phụ (câu nói của Trình Di thường được trích về sau, dù sử liệu cho thấy chính Trình Di hay Chu Hi vẫn đôi khi chấp nhận linh hoạt trong hoàn cảnh khốn cùng, còn sự cực đoan hóa chủ yếu gắn với thể chế hóa đạo đức và khen thưởng tiết phụ thời Minh – Thanh); và sự xơ cứng học thuật khi triều đình độc tôn kinh điển qua khoa cử.",
         "caution": "Phân biệt đóng góp triết học của từng học giả với cách bộ máy khoa cử phong kiến độc tôn hóa kinh điển."
       },
       {
@@ -98,21 +98,21 @@ Object.assign(DATA, {
         ],
         "context": "Ấn Độ thời kỳ các phong trào Sa-môn (Śramaṇa) chất vấn quyền uy độc tôn của giai cấp Bà-la-môn và nghi lễ tế tự Vệ-đà.",
         "texts": "Tạng Kinh Nikāya (Pāli) và tương đương A-hàm (Āgama) — truyền khẩu nhiều thế kỷ trước khi ghi chép thành văn bản thế kỷ I TCN.",
-        "core": "Chẩn đoán thực chứng về khổ đau (Tứ Diệu Đế), quy luật phụ thuộc lẫn nhau (Duyên khởi), vô thường – vô ngã, tinh thần tự kiểm nghiệm kết hợp lắng nghe bậc trí (Kinh Kalama) và phản đối phân biệt đẳng cấp theo huyết thống.",
-        "critique": "Kinh văn được kết tập và truyền khẩu qua nhiều thế hệ nên học giới vẫn thảo luận lớp văn bản nào gần nhất với Đức Phật lịch sử. Một số quy định tăng đoàn cổ đại (như Bát Kỉnh Pháp đối với Tỳ-kheo-ni) chịu ảnh hưởng nặng bối cảnh phụ quyền Ấn Độ cổ.",
+        "core": "Khung giải thoát khỏi khổ đau (Tứ Diệu Đế), quy luật phụ thuộc lẫn nhau (Duyên khởi), vô thường – vô ngã, tinh thần tự quán sát trải nghiệm kết hợp tham khảo bậc trí và xét hệ quả thiện – bất thiện (Kinh Kalama, AN 3.65) cùng thái độ phản đối phân biệt đẳng cấp theo huyết thống.",
+        "critique": "Kinh văn được kết tập và truyền khẩu qua nhiều thế hệ nên học giới vẫn thảo luận lớp văn bản nào gần nhất với Đức Phật lịch sử. Mục tiêu gốc của kinh điển sơ kỳ là giải thoát (Nibbāna) chứ không phải khoa học thực nghiệm hiện đại; đồng thời một số quy định tăng đoàn cổ đại (như Bát Kỉnh Pháp đối với Tỳ-kheo-ni) chịu ảnh hưởng bối cảnh phụ quyền Ấn Độ cổ.",
         "caution": "Tránh cắt xén Kinh Kalama thành khẩu hiệu “chỉ tin cảm giác bản thân”, cũng tránh đồng nhất Phật giáo sơ kỳ với nghi lễ cầu cúng dân gian sau này."
       },
       {
         "id": "b2",
         "period": "Tầng 2 · Thế kỷ III TCN – I CN",
-        "title": "Phật giáo Bộ phái & Hệ thống Vi Diệu Pháp (Abhidharma)",
+        "title": "Phật giáo Bộ phái, Truyền thống Theravāda & Hệ thống Vi Diệu Pháp (Abhidhamma / Abhidharma)",
         "badges": [
           "verified",
           "debated"
         ],
-        "context": "Sau thời vua A-dục (Ashoka), tăng đoàn lan rộng khắp Nam Á và Trung Á, phân hóa thành nhiều bộ phái (Thượng tọa bộ, Nhất thiết hữu bộ...) tranh luận sâu về cấu trúc tâm lý và bản thể.",
-        "texts": "Tạng Luận (Abhidhamma / Abhidharma), câu hỏi vua Di-lan-đà (Milindapañha).",
-        "core": "Phân tích cực kỳ tinh vi các trạng thái tâm lý, nhận thức và tiến trình chú ý; đặt nền móng cho tâm lý học phân tích cổ điển của Ấn Độ.",
+        "context": "Sau thời vua A-dục (Ashoka), tăng đoàn lan rộng khắp Nam Á và Trung Á, phân hóa thành nhiều bộ phái (như Thượng tọa bộ — tiền thân truyền thống Theravāda, Nhất thiết hữu bộ — Sarvāstivāda...) tranh luận sâu về cấu trúc tâm thức và bản thể.",
+        "texts": "Tạng Luận (Abhidhamma Pāli của Theravāda / Abhidharma của các bộ phái Bắc Ấn), câu hỏi vua Di-lan-đà (Milindapañha).",
+        "core": "Phân tích chi tiết kinh nghiệm ý thức thành các hiện tượng tâm – vật lý sát-na (dhamma / cetasika) phục vụ con đường tu tập giải thoát; dù có điểm tương đồng đáng chú ý với tâm lý học mô tả hiện đại, đây là hệ thống kinh viện–giải thoát cổ điển chứ không phải tâm lý học thực nghiệm đương đại.",
         "critique": "Xu hướng hệ thống hóa kinh viện quá mức dễ dẫn tới chấp chặt vào khái niệm “pháp” (dharmas) có tự tính cố định, tạo nên phản ứng phê phán mạnh mẽ từ phong trào Đại thừa.",
         "caution": "Không nhầm hệ thống phân loại tâm lý học kinh viện của Abhidharma với toàn bộ thực hành đời thường của Phật giáo sơ kỳ."
       },
@@ -160,10 +160,10 @@ Object.assign(DATA, {
           "theory"
         ],
         "context": "Các thành bang (polis) Hy Lạp hình thành không gian tranh luận công cộng; triết học tách dần khỏi thần thoại (mythos) để đi tìm lý lẽ kiểm chứng được (logos).",
-        "texts": "Plato (Apology, Republic), Aristotle (Organon, Metaphysics, Politics), các ghi chép về Diogenes phái Khuyển Nho (Cynics) và phái Khắc kỷ sơ kỳ.",
-        "core": "Đặt nền móng đối thoại chất vấn (Socrates), logic hình thức (Aristotle), thái độ phê phán thói quen giả tạo xã hội (Diogenes) và ý niệm công dân thế giới (Cosmopolitanism — Khắc kỷ).",
-        "critique": "Nền dân chủ Athens loại trừ phụ nữ, nô lệ và ngoại kiều; Plato đề xuất nhà nước kiểm duyệt nghệ thuật, còn Aristotle biện minh cho “nô lệ tự nhiên”.",
-        "caution": "Ngưỡng mộ tinh thần truy vấn Hy Lạp cổ đại nhưng không lãng mạn hóa xã hội chiếm hữu nô lệ cổ đại."
+        "texts": "Plato (đối thoại sớm như Apology 38a vs đối thoại giữa như Republic), Xenophon (Memorabilia), Aristotle (Organon, Metaphysics, Politics), các ghi chép hậu thế về Diogenes phái Khuyển Nho (Diogenes Laërtius) và phái Khắc kỷ sơ kỳ.",
+        "core": "Đặt nền móng đối thoại chất vấn (Socrates lịch sử — người không viết sách, chủ yếu được tiếp cận qua đối thoại sớm của Plato và nguồn Xenophon), siêu hình học & chính trị học của Plato (đối thoại giữa), logic hình thức (Aristotle), phê phán thói quen giả tạo xã hội (Diogenes) và ý niệm công dân thế giới (Khắc kỷ).",
+        "critique": "Nền dân chủ Athens và lý tưởng giáo dục Paideia chỉ dành cho công dân nam giới tự do (loại trừ phụ nữ, nô lệ và ngoại kiều); Plato trong Republic đề xuất nhà nước kiểm duyệt nghệ thuật, còn Aristotle biện minh cho “nô lệ tự nhiên”.",
+        "caution": "Phân biệt rõ Socrates lịch sử, nhân vật Socrates trong đối thoại Plato và quan điểm riêng của Plato; trân trọng tinh thần truy vấn Hy Lạp cổ nhưng không lãng mạn hóa xã hội chiếm hữu nô lệ cổ đại."
       },
       {
         "id": "w2",
@@ -233,7 +233,7 @@ Object.assign(DATA, {
         "n": 3,
         "k": "Nội dung cốt lõi",
         "b": "theory",
-        "t": "Cặp phạm trù Lý (nguyên lý trật tự) và Khí (vật chất); phân biệt Thiên mệnh chi tính với Khí chất chi tính; phương pháp tu dưỡng “Cách vật trí tri” và biên soạn Tứ Thư Tập Chú (Chu Hi)."
+        "t": "Cặp phạm trù Lý (nguyên lý trật tự) và Khí (vật chất); phân biệt Thiên địa/Thiên mệnh chi tính với Khí chất chi tính (khởi phát từ Trương Tải, được Trình Di phát triển và Chu Hi tổng hợp); phương pháp tu dưỡng “Cách vật trí tri” và biên soạn Tứ Thư Tập Chú (Chu Hi)."
       },
       {
         "n": 4,
@@ -282,11 +282,13 @@ Object.assign(DATA, {
       {
         "cite": "Chu Hi (1190). Tứ Thư Chương Cú Tập Chú.",
         "q": "Zhu Xi Sishu Zhangju Jizhu",
-        "sepUrl": "https://plato.stanford.edu/entries/zhu-xi/"
+        "sepUrl": "https://plato.stanford.edu/entries/zhu-xi/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Wing-tsit Chan (1963). A Source Book in Chinese Philosophy. Princeton University Press.",
-        "q": "Wing-tsit Chan Source Book in Chinese Philosophy Zhu Xi"
+        "q": "Wing-tsit Chan Source Book in Chinese Philosophy Zhu Xi",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -359,12 +361,14 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Aristotle. Metaphysics, Prior Analytics & Politics.",
-        "q": "Aristotle Politics natural slavery critique"
+        "q": "Aristotle Politics natural slavery critique",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Jonathan Barnes (Ed.). The Complete Works of Aristotle. Princeton University Press.",
         "q": "Jonathan Barnes Complete Works of Aristotle",
-        "sepUrl": "https://plato.stanford.edu/entries/aristotle-logic/"
+        "sepUrl": "https://plato.stanford.edu/entries/aristotle-logic/",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -438,11 +442,13 @@ Object.assign(DATA, {
       {
         "cite": "Immanuel Kant (1784). What Is Enlightenment? & (1785). Groundwork of the Metaphysics of Morals.",
         "q": "Immanuel Kant 1784 What Is Enlightenment Groundwork",
-        "sepUrl": "https://plato.stanford.edu/entries/kant/"
+        "sepUrl": "https://plato.stanford.edu/entries/kant/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Pauline Kleingeld (2007). Kant’s Second Thoughts on Race. The Philosophical Quarterly.",
-        "q": "Pauline Kleingeld 2007 Kant Second Thoughts on Race"
+        "q": "Pauline Kleingeld 2007 Kant Second Thoughts on Race",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -461,7 +467,7 @@ Object.assign(DATA, {
         "n": 2,
         "k": "Nhu cầu ban đầu",
         "b": "theory",
-        "t": "Tìm con đường thực chứng giải thoát khỏi khổ đau tâm lý – hiện sinh (Dukkha) thay vì tranh luận siêu hình vô tận hoặc lệ thuộc vào quyền uy thần quyền."
+        "t": "Tìm con đường giải thoát (soteriology) khỏi khổ đau hiện sinh (Dukkha) và vòng luân hồi (Saṃsāra) thay vì tranh luận siêu hình vô tận hoặc lệ thuộc vào quyền uy thần quyền."
       },
       {
         "n": 3,
@@ -473,7 +479,7 @@ Object.assign(DATA, {
         "n": 4,
         "k": "Cơ chế lập luận",
         "b": "theory",
-        "t": "Thực nghiệm nội quán và đánh giá theo hệ quả đạo đức: nhận diện nguyên nhân sinh khổ (tham, sân, si) qua quan sát trực tiếp thân tâm và đối chiếu kết quả thiện – bất thiện trong đời sống."
+        "t": "Tự quán sát trải nghiệm và đánh giá theo hệ quả đạo đức: nhận diện nguyên nhân sinh khổ (tham, sân, si) qua quan sát thân tâm, tham khảo bậc trí và đối chiếu kết quả thiện – bất thiện (khác với thí nghiệm kiểm chứng định lượng của khoa học hiện đại)."
       },
       {
         "n": 5,
@@ -515,11 +521,25 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Bhikkhu Bodhi (Trans.). The Numerical Discourses of the Buddha (Anguttara Nikaya — Kalama Sutta, AN 3.65).",
-        "q": "Bhikkhu Bodhi Kalama Sutta AN 3.65"
+        "q": "Bhikkhu Bodhi Kalama Sutta AN 3.65",
+        "sourceLevel": "PRIMARY"
+      },
+      {
+        "cite": "Stanford Encyclopedia of Philosophy. The Buddha & Abhidharma (Noa Ronkin).",
+        "q": "Stanford Encyclopedia of Philosophy Buddha Abhidharma",
+        "sepUrl": "https://plato.stanford.edu/entries/buddha/",
+        "sourceLevel": "SECONDARY"
+      },
+      {
+        "cite": "Noa Ronkin. Abhidharma. Stanford Encyclopedia of Philosophy.",
+        "q": "Noa Ronkin Abhidharma Stanford Encyclopedia of Philosophy",
+        "sepUrl": "https://plato.stanford.edu/entries/abhidharma/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Richard Gombrich (2009). What the Buddha Thought. Equinox Publishing.",
-        "q": "Richard Gombrich What the Buddha Thought early Buddhism"
+        "q": "Richard Gombrich What the Buddha Thought early Buddhism",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -593,11 +613,13 @@ Object.assign(DATA, {
       {
         "cite": "Epictetus. Enchiridion & Discourses; Marcus Aurelius. Meditations.",
         "q": "Epictetus Enchiridion Marcus Aurelius Meditations Stoicism",
-        "sepUrl": "https://plato.stanford.edu/entries/stoicism/"
+        "sepUrl": "https://plato.stanford.edu/entries/stoicism/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Martha C. Nussbaum (1994). The Therapy of Desire: Theory and Practice in Hellenistic Ethics. Princeton University Press.",
-        "q": "Martha Nussbaum Therapy of Desire Stoicism critique"
+        "q": "Martha Nussbaum Therapy of Desire Stoicism critique",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -670,12 +692,14 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Hàn Phi Tử (Han Feizi). Ngũ Đố, Hiển Học, Nan Nhất.",
-        "q": "Han Feizi Legalism rule by law Burton Watson"
+        "q": "Han Feizi Legalism rule by law Burton Watson",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Yuri Pines (2018). Legalism in Chinese Philosophy. Stanford Encyclopedia of Philosophy.",
         "q": "Yuri Pines Legalism Chinese Philosophy Stanford Encyclopedia",
-        "sepUrl": "https://plato.stanford.edu/entries/chinese-legalism/"
+        "sepUrl": "https://plato.stanford.edu/entries/chinese-legalism/",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -748,16 +772,19 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Lão Tử. Đạo Đức Kinh; Trang Tử. Nội thiên (chương 1–7, trong đó chương 2 là Tề vật luận).",
-        "q": "Zhuangzi Inner Chapters Qiwulun Burton Watson Graham translation"
+        "q": "Zhuangzi Inner Chapters Qiwulun Burton Watson Graham translation",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Stanford Encyclopedia of Philosophy. Zhuangzi.",
         "q": "Zhuangzi Stanford Encyclopedia of Philosophy skepticism relativism perspectivism",
-        "sepUrl": "https://plato.stanford.edu/entries/zhuangzi/"
+        "sepUrl": "https://plato.stanford.edu/entries/zhuangzi/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "A. C. Graham (1989). Disputers of the Tao: Philosophical Argument in Ancient China. Open Court.",
-        "q": "Graham 1989 Disputers of the Tao"
+        "q": "Graham 1989 Disputers of the Tao",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -830,21 +857,25 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Mặc Tử (Mozi). Các thiên về mười chủ trương (Kiêm ái, Phi công, Thượng đồng, Phi mệnh...) và Kinh, Kinh thuyết (quyển 40–45).",
-        "q": "Mozi three standards Fei Ming Mohist Canons Books 40-45"
+        "q": "Mozi three standards Fei Ming Mohist Canons Books 40-45",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Chris Fraser. Mohism. Stanford Encyclopedia of Philosophy.",
         "q": "Mohism Stanford Encyclopedia of Philosophy Fraser",
-        "sepUrl": "https://plato.stanford.edu/entries/mohism/"
+        "sepUrl": "https://plato.stanford.edu/entries/mohism/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Stanford Encyclopedia of Philosophy. Mohist Canons.",
         "q": "Mohist Canons Stanford Encyclopedia of Philosophy",
-        "sepUrl": "https://plato.stanford.edu/entries/mohist-canons/"
+        "sepUrl": "https://plato.stanford.edu/entries/mohist-canons/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "A. C. Graham (1978). Later Mohist Logic, Ethics and Science. Chinese University Press.",
-        "q": "Graham 1978 Later Mohist Logic Ethics and Science"
+        "q": "Graham 1978 Later Mohist Logic Ethics and Science",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -917,15 +948,18 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Ibn al-Haytham. Kitāb al-Manāẓir (Book of Optics), viết khoảng 1011–1021; Al-Shukūk ʿalā Baṭlamyūs (Nghi vấn về Ptolemy), khoảng 1025–1028.",
-        "q": "Ibn al-Haytham Kitab al-Manazir Book of Optics Doubts Concerning Ptolemy"
+        "q": "Ibn al-Haytham Kitab al-Manazir Book of Optics Doubts Concerning Ptolemy",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "A. I. Sabra (1989). The Optics of Ibn al-Haytham, Books I–III: On Direct Vision. Warburg Institute.",
-        "q": "Sabra 1989 Optics of Ibn al-Haytham Books I-III On Direct Vision"
+        "q": "Sabra 1989 Optics of Ibn al-Haytham Books I-III On Direct Vision",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "A. Mark Smith (2015). From Sight to Light: The Passage from Ancient to Modern Optics. University of Chicago Press.",
-        "q": "A. Mark Smith 2015 From Sight to Light passage from ancient to modern optics"
+        "q": "A. Mark Smith 2015 From Sight to Light passage from ancient to modern optics",
+        "sourceLevel": "SECONDARY"
       }
     ]
   },
@@ -998,19 +1032,23 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Lê Quý Đôn (1773). Vân đài loại ngữ.",
-        "q": "Le Quy Don Van dai loai ngu 1773"
+        "q": "Le Quy Don Van dai loai ngu 1773",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Lê Quý Đôn (1776). Phủ biên tạp lục.",
-        "q": "Le Quy Don Phu bien tap luc 1776"
+        "q": "Le Quy Don Phu bien tap luc 1776",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Lê Quý Đôn (1757–1761). Quần thư khảo biện.",
-        "q": "Le Quy Don Quan thu khao bien"
+        "q": "Le Quy Don Quan thu khao bien",
+        "sourceLevel": "PRIMARY"
       },
       {
-        "cite": "David Kelly & Anthony Reid (eds.) (1998). Asian Freedoms: The Idea of Freedom in East and Southeast Asia. Cambridge University Press.",
-        "q": "Kelly Reid 1998 Asian Freedoms idea of freedom East and Southeast Asia"
+        "cite": "Alexander Woodside (1998). “Freedom and Elite Political Theory in Vietnam Before the French”, in David Kelly & Anthony Reid (eds.), Asian Freedoms: The Idea of Freedom in East and Southeast Asia. Cambridge University Press.",
+        "q": "Alexander Woodside Freedom and Elite Political Theory in Vietnam Before the French Le Quy Don",
+        "sourceLevel": "SECONDARY"
       }
     ]
   }
@@ -1022,59 +1060,68 @@ Object.assign(DATA, {
     "author": "Francis Bacon (1561–1626)",
     "sourceLabel": "The Advancement of Learning (1605), Quyển I, Chương V, mục 8",
     "badge": "verified",
+    "sourceLevel": "PRIMARY",
+    "origText": "If a man will begin with certainties, he shall end in doubts; but if he will be content to begin with doubts, he shall end in certainties.",
     "en": "If a man will begin with certainties, he shall end in doubts; but if he will be content to begin with doubts, he shall end in certainties.",
     "origNote": null,
     "vi": "Nếu một người bắt đầu bằng những điều chắc chắn, người ấy sẽ kết thúc trong nghi ngờ; nhưng nếu người ấy bằng lòng bắt đầu bằng những nghi ngờ, người ấy sẽ kết thúc trong sự chắc chắn.",
-    "verifyNote": "Trích dẫn nguyên văn tiếng Anh đã được xác minh chính xác trong bản in gốc The Advancement of Learning (1605) của Francis Bacon (Oxford Reference). Trong tinh thần LOGOS, “nghi ngờ” ở đây là hoài nghi có phương pháp để kiểm chứng, không phải hoài nghi cực đoan phủ nhận mọi thứ.",
+    "verifyNote": "Nguyên văn tiếng Anh đã được xác minh trực tiếp trong ấn bản gốc The Advancement of Learning (1605) của Francis Bacon (Quyển I, Chương V, mục 8). Trong tinh thần LOGOS, “nghi ngờ” ở đây là hoài nghi có phương pháp để kiểm chứng, không phải hoài nghi cực đoan phủ nhận mọi thứ.",
     "scholarQ": "Francis Bacon Advancement of Learning begin with certainties end in doubts",
     "reflectQ": "Có niềm tin nào bạn từng bắt đầu với cảm giác “chắc chắn 100%”, rồi càng tìm hiểu sâu lại càng thấy lung lay không?"
   },
   {
     "id": "hq_goethe",
     "author": "Johann Wolfgang von Goethe (1749–1832)",
-    "sourceLabel": "Bản dịch mở rộng phổ biến từ Maximen und Reflexionen (di cảo 1833)",
-    "badge": "theory",
+    "sourceLabel": "Nguyên văn Đức: Wilhelm Meisters Wanderjahre (1829; in lại trong Maximen und Reflexionen, 1833) · Bản tiếng Anh bên dưới là diễn giải mở rộng",
+    "badge": "verified",
+    "sourceLevel": "PRIMARY",
+    "paraphraseLevel": "PARAPHRASE",
+    "origText": "Alles Gescheite ist schon gedacht worden, man muß nur versuchen, es noch einmal zu denken.",
+    "literalVi": "Mọi điều sáng suốt đều đã được nghĩ ra, ta chỉ cần cố gắng suy nghĩ lại nó một lần nữa.",
     "en": "All truly wise thoughts have been thought already thousands of times; but to make them truly ours, we must think them over again honestly, till they take root in our personal experience.",
-    "origNote": "Nguyên văn tiếng Đức (Maximen und Reflexionen): “Alles Gescheite ist schon gedacht worden; man muss nur versuchen, es noch einmal zu denken.” (Dịch sát: “Mọi điều sáng suốt đều đã được nghĩ ra; ta chỉ cần cố gắng suy nghĩ lại chúng một lần nữa.”)",
-    "vi": "Mọi tư tưởng thực sự khôn ngoan đều đã được nghĩ ra hàng nghìn lần rồi; nhưng để biến chúng thực sự thành của mình, chúng ta phải suy ngẫm lại chúng một cách trung thực, cho đến khi chúng bén rễ vào trải nghiệm cá nhân của ta.",
-    "verifyNote": "Bản tiếng Anh quen thuộc ở trên là phiên bản diễn giải mở rộng rất nổi tiếng (thường được trích trong các giáo trình tư duy phản biện đại học) phát triển từ câu cách ngôn tiếng Đức cô đọng hơn của Goethe trong Maximen und Reflexionen. Đặt song song cả hai bản giúp người học trung thực với văn bản gốc.",
-    "scholarQ": "Goethe Alles Gescheite ist schon gedacht worden Maximen und Reflexionen",
-    "reflectQ": "Một tri thức bạn từng đọc thấy rất hay nhưng chỉ thực sự “bén rễ thành của mình” sau một trải nghiệm cá nhân là gì?"
+    "origNote": "Tách bạch 3 lớp: (1) Nguyên văn tiếng Đức (1829, PRIMARY): “Alles Gescheite ist schon gedacht worden, man muß nur versuchen, es noch einmal zu denken.” — (2) Dịch sát nghĩa: “Mọi điều sáng suốt đều đã được nghĩ ra, ta chỉ cần cố gắng suy nghĩ lại nó một lần nữa.” — (3) Bản tiếng Anh mở rộng (PARAPHRASE): phóng tác thêm ý “hàng nghìn lần” và “bén rễ vào trải nghiệm cá nhân”.",
+    "vi": "Mọi điều sáng suốt đều đã được nghĩ ra, ta chỉ cần cố gắng suy nghĩ lại nó một lần nữa.",
+    "verifyNote": "Câu gốc tiếng Đức được Goethe công bố ngay khi còn sống trong bản mở rộng Wilhelm Meisters Wanderjahre (1829, mục Betrachtungen im Sinne der Wanderer), sau đó in lại trong tuyển tập di cảo Maximen und Reflexionen (1833). Bản tiếng Anh dài hơn rất quen thuộc trên mạng là bản diễn giải mở rộng (PARAPHRASE), không phải dịch sát nguyên văn — đặt song song cả hai giúp người học trung thực với văn bản gốc.",
+    "scholarQ": "Goethe Alles Gescheite ist schon gedacht worden Wilhelm Meisters Wanderjahre 1829",
+    "reflectQ": "Một tri thức bạn từng đọc thấy rất hay nhưng chỉ thực sự “nghĩ lại thành của mình” sau khi tự kiểm chứng hoặc trải nghiệm là gì?"
   },
   {
     "id": "hq_james",
-    "author": "Thường gắn tên William James (Nguồn gốc thực: Khuyết danh đầu thế kỷ XX)",
-    "sourceLabel": "Lưu hành trên báo chí Mỹ từ thập niên 1910 · Gán cho William James từ 1946",
+    "author": "Gán nhầm cho William James (Bản in sớm nhất ghi nhận: Zion’s Herald, 7/11/1906)",
+    "sourceLabel": "Chưa tìm thấy trong tác phẩm William James · Bản in sớm nhất dẫn lời W. F. Oldham (1904/1906)",
     "badge": "debated",
+    "sourceLevel": "UNVERIFIED",
     "en": "A great many people think they are thinking when they are merely rearranging their prejudices.",
-    "origNote": "Biến thể sớm ghi nhận trên báo chí Mỹ thập niên 1910 (dạng khuyết danh): “You think you are thinking, when really you are only rearranging your prejudices.”",
+    "origNote": "Bản in sớm nhất được ghi nhận xuất hiện trên tuần báo Zion’s Herald (Boston, ngày 7/11/1906), dẫn lại lời Giám mục William Fitzjames Oldham (1904): “Some people think they are thinking when they are merely rearranging their prejudices.” Nhiều biến thể khuyết danh tiếp tục xuất hiện trên báo chí Mỹ (như Buffalo Evening News, 1913) trước khi bị gán nhầm cho William James nhiều thập kỷ sau khi ông mất (1910).",
     "vi": "Rất nhiều người tưởng mình đang tư duy khi họ chỉ đơn thuần là đang sắp xếp lại các định kiến của mình.",
-    "verifyNote": "Bài học thực tế của Nguyên tắc II-B: Theo khảo cứu văn bản của Quote Investigator (2017) và tuyển tập Respectfully Quoted (Thư viện Quốc hội Hoa Kỳ, 1989), câu nói này chưa từng được tìm thấy trong tác phẩm nào của William James; nó từng bị gán lần lượt cho nhiều nhân vật (Knute Rockne 1926, William James 1946, Edward R. Murrow 1949). Giá trị sắc bén của câu nói nằm ở nội dung phản tỉnh về Lập luận theo Động cơ — không phụ thuộc vào danh tiếng người được gán tên.",
-    "scholarQ": "rearranging their prejudices William James Quote Investigator",
+    "verifyNote": "Bài học thực tế của Nguyên tắc II-B: Theo tuyển tập tra cứu Respectfully Quoted của Thư viện Quốc hội Hoa Kỳ (1989) và khảo cứu tư liệu báo chí sơ cấp, câu nói này không xuất hiện trong bất kỳ tác phẩm nào của William James (dù ông bàn ý gần tương tự về sức ì của niềm tin cũ trong Pragmatism, 1907). Việc gán tên William James là UNVERIFIED / gán nhầm; giá trị phản tỉnh của câu nói nằm ở nội dung về Lập luận theo Động cơ, không phụ thuộc vào danh tiếng người được gán tên.",
+    "scholarQ": "rearranging their prejudices Zion Herald 1906 Respectfully Quoted William James",
     "reflectQ": "Lần gần nhất bạn nhận ra mình đang “tìm lý lẽ đẹp để bảo vệ định kiến cũ” thay vì thực sự suy nghĩ lại là khi nào?"
   },
   {
     "id": "hq_patton",
-    "author": "Thường gắn tên George S. Patton (Tiền thân: Khuyết danh 1886 & Walter Lippmann 1915)",
-    "sourceLabel": "Phổ biến dưới tên Tướng Patton sau hồi ký nguyên tắc (1979/1990)",
+    "author": "Thường gắn tên George S. Patton (Tiền thân xác minh: Walter Lippmann, 1915)",
+    "sourceLabel": "Gán cho Tướng Patton qua hồi ức hậu kỳ (1979) · Tiền thân sơ cấp: Walter Lippmann, The Stakes of Diplomacy (1915)",
     "badge": "debated",
+    "sourceLevel": "DISPUTED",
     "en": "If everyone is thinking alike, then somebody isn't thinking.",
-    "origNote": "Tiền thân xác minh sớm hơn — Walter Lippmann (1915): “Where all think alike, no one thinks very much.” (Và câu khuyết danh năm 1905: “When everybody thinks alike, nobody will think at all.”)",
+    "origNote": "Nguồn sơ cấp xác minh sớm hơn — Walter Lippmann, The Stakes of Diplomacy (1915): “Where all think alike, no one thinks very much.” Các biến thể khuyết danh tương tự cũng đã lưu hành trên báo chí tiếng Anh từ cuối thế kỷ XIX – đầu thế kỷ XX.",
     "vi": "Nếu tất cả mọi người đều nghĩ giống nhau, thì chắc chắn có ai đó đang không suy nghĩ.",
-    "verifyNote": "Theo Quote Investigator (2022), dòng tư tưởng này đã xuất hiện nhiều thập kỷ trước Thế chiến II (từ 1886–1905 ở dạng khuyết danh và qua nhà báo Walter Lippmann năm 1915). Việc gắn với Tướng George S. Patton chủ yếu lan truyền từ cuốn sách của Porter B. Williamson (1979) mô tả đây là một nguyên tắc điều hành ông ưa dùng. Đồng thời cần lưu ý giới hạn logic: ở các sự thật đã kiểm chứng vững chắc (như 2 + 2 = 4), mọi người nghĩ giống nhau không có nghĩa là thiếu tư duy — câu nói cảnh báo về tâm lý bầy đàn (groupthink) trong các quyết định mở.",
-    "scholarQ": "If everyone is thinking alike George Patton Walter Lippmann Quote Investigator",
+    "verifyNote": "Việc gán nguyên văn cho Tướng George S. Patton chủ yếu lan truyền từ sách hồi ức của Porter B. Williamson (1979) chứ không từ văn bản đương thời của chính Patton; trong khi tư tưởng tương đương đã được nhà báo Walter Lippmann viết rõ trong The Stakes of Diplomacy (1915). Đồng thời cần lưu ý giới hạn logic: với các sự thật đã kiểm chứng vững chắc (như 2 + 2 = 4), mọi người nghĩ giống nhau không có nghĩa là thiếu tư duy — câu nói cảnh báo về tâm lý bầy đàn (groupthink) trong các quyết định mở.",
+    "scholarQ": "Walter Lippmann 1915 The Stakes of Diplomacy Where all think alike",
     "reflectQ": "Trong một nhóm mà ai cũng đồng thanh gật đầu quá nhanh, câu hỏi lịch sự nhưng sắc bén nào bạn có thể đặt ra để mở không gian phản biện?"
   },
   {
     "id": "hq_diogenes",
-    "author": "Gắn tên Diogenes phái Khuyển Nho (Diogenes of Sinope)",
-    "sourceLabel": "Câu kết · Lưu hành rộng rãi bằng tiếng Anh (chưa tìm thấy nguyên văn Hy Lạp cổ)",
+    "author": "Gán cho Diogenes phái Khuyển Nho (Chưa có nguồn Hy Lạp cổ — UNVERIFIED)",
+    "sourceLabel": "Lưu hành hiện đại bằng tiếng Anh · Không tìm thấy nguyên văn Hy Lạp cổ trong Diogenes Laërtius hay tư liệu cổ đại",
     "badge": "debated",
+    "sourceLevel": "UNVERIFIED",
     "en": "One original thought is worth a thousand mindless quotings.",
-    "origNote": "Đôi khi trên mạng cũng bị gán nhầm sang sử gia triết học Diogenes Laërtius (người viết tiểu sử Diogenes thành Sinope). Xuất hiện trong các tuyển tập tiếng Anh hiện đại như William Safire (2001).",
+    "origNote": "Diogenes thành Sinope không để lại tác phẩm viết nào còn tồn tại; mọi hiểu biết về ông đến từ nguồn hậu thế như Diogenes Laërtius (Lives and Opinions of Eminent Philosophers, Quyển VI). Câu tiếng Anh này không có nguyên văn Hy Lạp cổ xác thực, chỉ xuất hiện trong tuyển tập hiện đại (như William Safire, Let a Simile Be Your Umbrella, 2001) và văn hóa đại chúng (tranh tường Banksy, 2014).",
     "vi": "Một tư tưởng nguyên bản đáng giá bằng một nghìn câu trích dẫn vô hồn.",
-    "verifyNote": "Một sự trớ trêu đầy ý nghĩa theo tinh thần II-B: dù câu nói này nổi tiếng dưới tên Diogenes phái Khuyển Nho nhưng chưa tìm thấy nguyên văn Hy Lạp cổ xác thực trong các bản chép cổ còn lại. Và chính nội dung câu nói nhắc nhở ta đừng dùng danh ngôn như vật trang trí thay cho tư duy sống động của bản thân — nên nó là lời kết chuẩn xác nhất cho hành trình học tập tự chủ.",
-    "scholarQ": "One original thought is worth a thousand mindless quotings Diogenes",
+    "verifyNote": "Xếp loại UNVERIFIED về mặt quy gán tác giả: không có chứng cứ sơ cấp Hy Lạp cổ nào cho thấy Diogenes từng nói câu này. Chính sự trớ trêu ấy minh họa rõ tinh thần II-B của LOGOS: đừng dùng danh ngôn gắn tên vĩ nhân như vật trang trí thay cho tư duy độc lập của chính mình.",
+    "scholarQ": "One original thought is worth a thousand mindless quotings Diogenes Laertius",
     "reflectQ": "Giữa việc thuộc lòng nhiều câu trích dẫn hay và việc tự rút ra một nhận định trung thực từ trải nghiệm suy xét của chính mình, bạn đang dành thời gian cho bên nào nhiều hơn?"
   }
 ]

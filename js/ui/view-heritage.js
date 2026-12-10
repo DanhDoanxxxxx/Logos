@@ -9,8 +9,9 @@ Object.assign(UI, {
          ======================================================================= */
       viewHeritage() {
         let sub = '';
-        // Backward compatibility if anything passed 'confucian'
-        const activeTab = this.heritageTab === 'confucian' ? 'stratify' : this.heritageTab;
+        // Backward compatibility if anything passed 'confucian' + clamp unknown tab to 'exercise'
+        const rawTab = this.heritageTab === 'confucian' ? 'stratify' : this.heritageTab;
+        const activeTab = ['stratify', 'aspects', 'quotes', 'exercise'].includes(rawTab) ? rawTab : 'exercise';
 
         if (activeTab === 'stratify') {
           const trad = (hasOwnKey(DATA.HERITAGE_TRADITIONS, this.heritageTraditionId) ? DATA.HERITAGE_TRADITIONS[this.heritageTraditionId] : DATA.HERITAGE_TRADITIONS.confucian);
@@ -25,7 +26,7 @@ Object.assign(UI, {
                 `).join('')}
               </div>
 
-              <p class="muted" style="font-size:13.5px;"><strong>Quy tắc chống đồng nhất (${this.esc(trad.name)}):</strong> ${this.esc(trad.rule)}</p>
+              <p class="muted t-135"><strong>Quy tắc chống đồng nhất (${this.esc(trad.name)}):</strong> ${this.esc(trad.rule)}</p>
 
               <div class="row">
                 ${trad.layers.map((l, idx) => `
@@ -39,21 +40,21 @@ Object.assign(UI, {
                   <div class="row">${cur.badges.map(b => this.badge(b)).join('')}</div>
                 </div>
                 <h2 class="sec-title">${this.esc(cur.title)}</h2>
-                <div class="ed-sub" style="font-size:14px;">
+                <div class="ed-sub t-14">
                   <div><strong>Bối cảnh hình thành:</strong> ${this.esc(cur.context)}</div>
                   <div><strong>Văn bản &amp; Tác giả cần phân định:</strong> ${this.esc(cur.texts)}</div>
                 </div>
                 <div class="grid-2">
                   <div class="vbar-soft">
-                    <strong style="color:var(--ok-ink);">Giá trị &amp; Đóng góp</strong>
-                    <p class="prose" style="font-size:14px; margin-top:4px;">${this.esc(cur.core)}</p>
+                    <strong class="c-ok">Giá trị &amp; Đóng góp</strong>
+                    <p class="prose t-14 mt-4">${this.esc(cur.core)}</p>
                   </div>
                   <div class="vbar-soft">
-                    <strong style="color:var(--deb-ink);">Giới hạn cần phản biện</strong>
-                    <p class="prose" style="font-size:14px; margin-top:4px;">${this.esc(cur.critique)}</p>
+                    <strong class="c-deb">Giới hạn cần phản biện</strong>
+                    <p class="prose t-14 mt-4">${this.esc(cur.critique)}</p>
                   </div>
                 </div>
-                <div class="ed-sub" style="font-size:13.5px;"><strong>Lưu ý chống đánh đồng:</strong> ${this.renderSafeInlineMd(cur.caution)}</div>
+                <div class="ed-sub t-135"><strong>Lưu ý chống đánh đồng:</strong> ${this.renderSafeInlineMd(cur.caution)}</div>
                 <div class="between">
                   <div class="row">
                     ${curIdx > 0 ? `<button type="button" class="btn btn-sm" data-act="setHeritageLayer" data-a="${UI.esc(trad.layers[curIdx - 1].id)}">← Tầng ${curIdx}</button>` : ''}
@@ -81,14 +82,14 @@ Object.assign(UI, {
                 </div>
                 <div class="box grid-2">
                   <div>
-                    <label class="flabel">Hồ sơ A</label>
-                    <select class="select" data-chg="setProfileCompareA">
+                    <label class="flabel" for="hp-cmp-a">Hồ sơ A</label>
+                    <select id="hp-cmp-a" class="select" data-chg="setProfileCompareA">
                       ${allProfiles.map(x => `<option value="${this.esc(x.id)}" ${x.id === pA.id ? 'selected' : ''}>${this.esc(x.name)}</option>`).join('')}
                     </select>
                   </div>
                   <div>
-                    <label class="flabel">Hồ sơ B</label>
-                    <select class="select" data-chg="setProfileCompareB">
+                    <label class="flabel" for="hp-cmp-b">Hồ sơ B</label>
+                    <select id="hp-cmp-b" class="select" data-chg="setProfileCompareB">
                       ${allProfiles.map(x => `<option value="${this.esc(x.id)}" ${x.id === pB.id ? 'selected' : ''}>${this.esc(x.name)}</option>`).join('')}
                     </select>
                   </div>
@@ -97,9 +98,9 @@ Object.assign(UI, {
                   <table>
                     <thead>
                       <tr>
-                        <th style="width:18%;">Phương diện</th>
-                        <th style="width:41%;">${this.esc(pA.name)}</th>
-                        <th style="width:41%;">${this.esc(pB.name)}</th>
+                        <th class="w-18">Phương diện</th>
+                        <th class="w-41">${this.esc(pA.name)}</th>
+                        <th class="w-41">${this.esc(pB.name)}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -108,8 +109,8 @@ Object.assign(UI, {
                         return `
                           <tr>
                             <td><strong>${a.n}. ${this.esc(a.k)}</strong></td>
-                            <td style="vertical-align:top; font-size:13.5px; color:var(--ink-2);">${this.renderSafeInlineMd(a.t)}</td>
-                            <td style="vertical-align:top; font-size:13.5px; color:var(--ink-2);">${this.renderSafeInlineMd(b ? b.t : '')}</td>
+                            <td class="va-top t-135 c-ink2">${this.renderSafeInlineMd(a.t)}</td>
+                            <td class="va-top t-135 c-ink2">${this.renderSafeInlineMd(b ? b.t : '')}</td>
                           </tr>
                         `;
                       }).join('')}
@@ -123,7 +124,7 @@ Object.assign(UI, {
             sub = `
               <div class="stack-md">
                 <div class="between">
-                  <div class="row">
+                  <div class="chip-rail">
                     ${allProfiles.map(item => `
                       <button type="button" class="btn btn-sm ${item.id === p.id ? 'btn-primary' : ''}" data-act="setProfileId" data-a="${UI.esc(item.id)}">${this.esc(item.name.split('(')[0].trim())}</button>
                     `).join('')}
@@ -133,7 +134,7 @@ Object.assign(UI, {
                 <div class="between">
                   <div>
                     <div class="kicker">${this.esc(p.era)}</div>
-                    <h2 class="sec-title" style="margin-top:2px;">${this.esc(p.name)}</h2>
+                    <h2 class="sec-title mt-2">${this.esc(p.name)}</h2>
                   </div>
                   <div class="row">
                     <button type="button" class="btn btn-sm" data-act="openCritiqueByKey" data-a="${UI.esc(p.id)}">Phản biện hồ sơ</button>
@@ -144,7 +145,7 @@ Object.assign(UI, {
                   ${p.aspects.map((a, idx) => `
                     <details class="acc" ${idx < 2 || idx === 9 ? 'open' : ''}>
                       <summary><span>${a.n}. ${this.esc(a.k)}</span> ${this.badge(a.b)}</summary>
-                      <p class="prose" style="font-size:14px;">${this.renderSafeInlineMd(a.t)}</p>
+                      <p class="prose t-14">${this.renderSafeInlineMd(a.t)}</p>
                     </details>
                   `).join('')}
                 </div>
@@ -152,10 +153,10 @@ Object.assign(UI, {
                   <strong>Tài liệu đối chiếu</strong>
                   <div class="ed-list">
                   ${p.refs.map(r => `
-                    <div class="ed-row" style="padding:9px 0; gap:4px; font-size:13px;">
+                    <div class="ed-row py-9 gap-4 t-13">
                       <div class="between">
-                        <span>${this.esc(r.cite)}</span>
-                        <div class="row" style="gap:10px;"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r.q)}" target="_blank" rel="noopener noreferrer" style="font-weight:600;">Google Scholar ↗</a>${r.sepUrl ? `<a href="${this.esc(r.sepUrl)}" target="_blank" rel="noopener noreferrer" style="font-weight:600;">SEP ↗</a>` : ''}</div>
+                        <span>${this.esc(r.cite)} ${r.sourceLevel ? this.sourceLevelNote(r.sourceLevel) : ''}</span>
+                        <div class="row gap-10"><a href="https://scholar.google.com/scholar?q=${encodeURIComponent(r.q)}" target="_blank" rel="noopener noreferrer" class="fw-600">Google Scholar ↗</a>${this.safeExternalUrl(r.sepUrl) ? `<a href="${this.esc(this.safeExternalUrl(r.sepUrl))}" target="_blank" rel="noopener noreferrer" class="fw-600">SEP ↗</a>` : ''}</div>
                       </div>
                     </div>
                   `).join('')}
@@ -167,7 +168,7 @@ Object.assign(UI, {
         } else if (activeTab === 'quotes') {
           sub = `
             <div class="stack-md">
-              <p class="muted" style="font-size:13.5px;">Đối chiếu cả bản gốc lẫn mức độ xác thực của việc gán tên tác giả — tách giá trị tư tưởng khỏi danh tiếng cá nhân.</p>
+              <p class="muted t-135">Đối chiếu cả bản gốc lẫn mức độ xác thực của việc gán tên tác giả — tách giá trị tư tưởng khỏi danh tiếng cá nhân.</p>
 
               <div class="stack-md">
                 ${DATA.HERITAGE_QUOTES.map((q, idx) => {
@@ -175,34 +176,36 @@ Object.assign(UI, {
                   const savedCount = STORE.state.reflections.filter(r => r.qId === q.id).length;
                   const isFinal = idx === DATA.HERITAGE_QUOTES.length - 1;
                   return `
-                    <article class="${isFinal ? 'vbar-primary' : 'vbar-soft'} stack-sm" style="padding-bottom:10px;">
+                    <article class="${isFinal ? 'vbar-primary' : 'vbar-soft'} stack-sm pb-10">
                       <div class="between">
                         <span class="kicker">${isFinal ? 'Câu kết · Tinh thần tự chủ tư duy' : `Trích dẫn ${idx + 1} / ${DATA.HERITAGE_QUOTES.length}`}</span>
                         ${this.badge(q.badge)}
                       </div>
-                      <blockquote style="margin:0; font-family:var(--font-serif); font-size:18.5px; color:var(--ink); line-height:1.45;">
+                      <blockquote class="quote-display">
                         “${this.esc(q.vi)}”
                       </blockquote>
-                      <div class="panel stack-sm" style="gap:5px; font-size:13.5px;">
-                        <div><strong>Bản tiếng Anh:</strong> <em>“${this.esc(q.en)}”</em></div>
-                        ${q.origNote ? `<div class="muted" style="color:var(--ink-2);">${this.esc(q.origNote)}</div>` : ''}
+                      <div class="panel stack-sm gap-5 t-135">
+                        ${q.origText && q.origText !== q.en ? `<div><strong>Nguyên văn gốc:</strong> <em>“${this.esc(q.origText)}”</em> ${this.sourceLevelNote(q.sourceLevel)}</div>` : ''}
+                        <div><strong>${q.paraphraseLevel ? 'Bản tiếng Anh diễn giải mở rộng:' : 'Bản tiếng Anh:'}</strong> <em>“${this.esc(q.en)}”</em> ${q.paraphraseLevel ? this.sourceLevelNote(q.paraphraseLevel) : (!q.origText || q.origText === q.en ? this.sourceLevelNote(q.sourceLevel) : '')}</div>
+                        ${q.origNote ? `<div class="muted c-ink2">${this.esc(q.origNote)}</div>` : ''}
                         <div class="muted"><strong>Tác giả / Lưu hành:</strong> ${this.esc(q.author)} · ${this.esc(q.sourceLabel)}</div>
                       </div>
                       <details class="acc">
-                        <summary><span>Kiểm chứng nguồn gốc &amp; Lưu ý II-B</span></summary>
-                        <p class="prose" style="font-size:13.5px;">${this.esc(q.verifyNote)}</p>
-                        <div style="margin-top:6px;">
-                          <a href="https://scholar.google.com/scholar?q=${encodeURIComponent(q.scholarQ)}" target="_blank" rel="noopener noreferrer" style="font-size:12.5px; font-weight:600;">Tra cứu độc lập trên Google Scholar ↗</a>
+                        <summary><span>Kiểm chứng nguồn gốc &amp; Lưu ý II-B ${q.sourceLevel ? `(${this.esc(q.sourceLevel)})` : ''}</span></summary>
+                        <p class="prose t-135">${this.esc(q.verifyNote)}</p>
+                        ${q.sourceLevel ? `<div class="muted t-12 mt-4">Phân loại nguồn gốc: ${this.sourceLevelNote(q.sourceLevel)}${q.paraphraseLevel ? ` · Bản mở rộng: ${this.sourceLevelNote(q.paraphraseLevel)}` : ''}</div>` : ''}
+                        <div class="mt-6">
+                          <a href="https://scholar.google.com/scholar?q=${encodeURIComponent(q.scholarQ)}" target="_blank" rel="noopener noreferrer" class="t-125 fw-600">Tra cứu độc lập trên Google Scholar ↗</a>
                         </div>
                       </details>
-                      <div class="between" style="padding-top:4px;">
+                      <div class="between pt-4">
                         <button type="button" class="btn btn-sm" data-act="toggleQuoteReflect" data-a="${UI.esc(q.id)}">${isOpen ? 'Đóng khung suy ngẫm' : `Suy ngẫm${savedCount > 0 ? ` (${savedCount})` : ''} →`}</button>
                         <button type="button" class="btn btn-sm" data-act="openCritiqueByKey" data-a="${UI.esc(q.id)}">Phản biện trích dẫn</button>
                       </div>
                       ${isOpen ? `
-                        <div class="box stack-sm" style="margin-top:4px;">
-                          <div style="font-size:13.5px; font-weight:600;">Câu hỏi tự chất vấn: ${this.esc(q.reflectQ)}</div>
-                          <textarea id="hq-input-${q.id}" class="textarea" placeholder="Viết suy ngẫm của chính bạn...">${this.esc(this.quoteReflectDrafts[q.id] || '')}</textarea>
+                        <div class="box stack-sm mt-4">
+                          <label class="flabel t-135" for="hq-input-${this.esc(q.id)}">Câu hỏi tự chất vấn: ${this.esc(q.reflectQ)}</label>
+                          <textarea id="hq-input-${this.esc(q.id)}" class="textarea" placeholder="Viết suy ngẫm của chính bạn...">${this.esc(this.quoteReflectDrafts[q.id] || '')}</textarea>
                           <div class="between">
                             <span class="muted">Lưu vào mục Suy ngẫm trong Nhật ký Tư duy.</span>
                             <button type="button" class="btn btn-primary btn-sm" data-act="saveQuoteReflection" data-a="${UI.esc(q.id)}">Lưu suy ngẫm</button>
@@ -236,44 +239,44 @@ Object.assign(UI, {
 
           sub = `
             <div class="stack-md">
-              <p class="muted" style="font-size:13.5px;">Không cần chọn hoàn toàn ủng hộ hay phản đối — một đánh giá có điều kiện, thấy rõ cả đóng góp lẫn giới hạn, thường chặt chẽ nhất.</p>
+              <p class="muted t-135">Không cần chọn hoàn toàn ủng hộ hay phản đối — một đánh giá có điều kiện, thấy rõ cả đóng góp lẫn giới hạn, thường chặt chẽ nhất.</p>
 
-              <div class="row">
+              <div class="chip-rail">
                 <span class="muted">Chọn nhanh:</span>
                 ${presets.map(pr => `<button type="button" class="chip" data-act="applyHeritagePreset" data-a="${UI.esc(pr.id)}">${pr.label}</button>`).join('')}
               </div>
 
               <div>
-                <label class="flabel">Đối tượng / Học thuyết / Nhân vật bạn đánh giá</label>
+                <label class="flabel" for="h-target">Đối tượng / Học thuyết / Nhân vật bạn đánh giá</label>
                 <input id="h-target" class="input" value="${this.esc(d.target)}" placeholder="Nhập bất kỳ học thuyết hoặc nhà tư tưởng nào..." />
               </div>
 
               <div class="grid-2">
-                <div><label class="flabel">1. Trình bày bằng ngôn ngữ của chính mình</label><textarea id="h-s1" class="textarea" placeholder="Tóm lược cốt lõi không chép định nghĩa...">${this.esc(d.s1)}</textarea></div>
-                <div><label class="flabel">2. Vấn đề học thuyết muốn giải quyết</label><textarea id="h-s2" class="textarea" placeholder="Bối cảnh thời đại và nhu cầu gốc...">${this.esc(d.s2)}</textarea></div>
-                <div><label class="flabel">3. Ít nhất 3 đóng góp có giá trị</label><textarea id="h-s3" class="textarea" placeholder="- Đóng góp 1&#10;- Đóng góp 2&#10;- Đóng góp 3">${this.esc(d.s3)}</textarea></div>
-                <div><label class="flabel">4. Ít nhất 3 vấn đề hoặc giới hạn</label><textarea id="h-s4" class="textarea" placeholder="- Giới hạn 1&#10;- Giới hạn 2&#10;- Giới hạn 3">${this.esc(d.s4)}</textarea></div>
-                <div><label class="flabel">5. Lập luận mạnh nhất để bảo vệ (Steelman)</label><textarea id="h-s5" class="textarea" placeholder="Phiên bản đại diện và thuyết phục nhất...">${this.esc(d.s5)}</textarea></div>
-                <div><label class="flabel">6. Lập luận mạnh nhất để phản biện</label><textarea id="h-s6" class="textarea" placeholder="Điểm yếu cấu trúc hoặc phản ví dụ mạnh nhất...">${this.esc(d.s6)}</textarea></div>
+                <div><label class="flabel" for="h-s1">1. Trình bày bằng ngôn ngữ của chính mình</label><textarea id="h-s1" class="textarea" placeholder="Tóm lược cốt lõi không chép định nghĩa...">${this.esc(d.s1)}</textarea></div>
+                <div><label class="flabel" for="h-s2">2. Vấn đề học thuyết muốn giải quyết</label><textarea id="h-s2" class="textarea" placeholder="Bối cảnh thời đại và nhu cầu gốc...">${this.esc(d.s2)}</textarea></div>
+                <div><label class="flabel" for="h-s3">3. Ít nhất 3 đóng góp có giá trị</label><textarea id="h-s3" class="textarea" placeholder="- Đóng góp 1&#10;- Đóng góp 2&#10;- Đóng góp 3">${this.esc(d.s3)}</textarea></div>
+                <div><label class="flabel" for="h-s4">4. Ít nhất 3 vấn đề hoặc giới hạn</label><textarea id="h-s4" class="textarea" placeholder="- Giới hạn 1&#10;- Giới hạn 2&#10;- Giới hạn 3">${this.esc(d.s4)}</textarea></div>
+                <div><label class="flabel" for="h-s5">5. Lập luận mạnh nhất để bảo vệ (Steelman)</label><textarea id="h-s5" class="textarea" placeholder="Phiên bản đại diện và thuyết phục nhất...">${this.esc(d.s5)}</textarea></div>
+                <div><label class="flabel" for="h-s6">6. Lập luận mạnh nhất để phản biện</label><textarea id="h-s6" class="textarea" placeholder="Điểm yếu cấu trúc hoặc phản ví dụ mạnh nhất...">${this.esc(d.s6)}</textarea></div>
               </div>
 
               <div>
-                <label class="flabel">7. So sánh với một trường phái tư tưởng khác</label>
+                <label class="flabel" for="h-s7">7. So sánh với một trường phái tư tưởng khác</label>
                 <input id="h-s7" class="input" value="${this.esc(d.s7)}" placeholder="Điểm gặp gỡ, khác biệt và bổ sung..." />
               </div>
 
               <div class="panel stack-sm">
-                <label class="flabel">8. Đánh giá độc lập, có căn cứ của bạn</label>
-                <div class="seg">
-                  <button type="button" class="${d.stance === 'conditional' ? 'active' : ''}" data-act="setHeritageStance" data-a="conditional">Đánh giá có điều kiện (Hai chiều)</button>
-                  <button type="button" class="${d.stance === 'support_cond' ? 'active' : ''}" data-act="setHeritageStance" data-a="support_cond">Ủng hộ có điều kiện</button>
-                  <button type="button" class="${d.stance === 'critique_focus' ? 'active' : ''}" data-act="setHeritageStance" data-a="critique_focus">Phản biện trọng tâm</button>
+                <label class="flabel" for="h-s8">8. Đánh giá độc lập, có căn cứ của bạn</label>
+                <div class="seg" role="group" aria-label="Lập trường đánh giá di sản">
+                  <button type="button" id="h-stance-conditional" class="${d.stance === 'conditional' ? 'active' : ''}" aria-pressed="${d.stance === 'conditional' ? 'true' : 'false'}" data-act="setHeritageStance" data-a="conditional">Đánh giá có điều kiện (Hai chiều)</button>
+                  <button type="button" id="h-stance-support_cond" class="${d.stance === 'support_cond' ? 'active' : ''}" aria-pressed="${d.stance === 'support_cond' ? 'true' : 'false'}" data-act="setHeritageStance" data-a="support_cond">Ủng hộ có điều kiện</button>
+                  <button type="button" id="h-stance-critique_focus" class="${d.stance === 'critique_focus' ? 'active' : ''}" aria-pressed="${d.stance === 'critique_focus' ? 'true' : 'false'}" data-act="setHeritageStance" data-a="critique_focus">Phản biện trọng tâm</button>
                 </div>
                 <textarea id="h-s8" class="textarea" placeholder="Phần nào còn hữu ích hôm nay, phần nào cần điều chỉnh hoặc loại bỏ?">${this.esc(d.s8)}</textarea>
               </div>
 
               <div>
-                <label class="flabel">9. Điều kiện hoặc bằng chứng có thể khiến bạn đổi ý</label>
+                <label class="flabel" for="h-s9">9. Điều kiện hoặc bằng chứng có thể khiến bạn đổi ý</label>
                 <input id="h-s9" class="input" value="${this.esc(d.s9)}" placeholder="Văn bản gốc, dữ kiện lịch sử hay phản biện nào sẽ khiến bạn cập nhật?" />
               </div>
 
@@ -304,15 +307,17 @@ Object.assign(UI, {
             <header>
               <div class="kicker">Nguyên tắc II-B · Chống giáo điều</div>
               <h1 class="page-title">Di sản Tư tưởng</h1>
-              <p class="prose" style="margin-top:6px;">Tôn trọng người đi trước nhưng không giao phó tư duy. Phân tầng 3 truyền thống lớn, đối chiếu ${Object.keys(DATA.HERITAGE_PROFILES).length} hồ sơ 10 phương diện, kiểm chứng trích dẫn và thực hành công bằng trí tuệ.</p>
+              <p class="prose mt-6">Tôn trọng người đi trước nhưng không giao phó tư duy. Phân tầng 3 truyền thống lớn, đối chiếu ${Object.keys(DATA.HERITAGE_PROFILES).length} hồ sơ 10 phương diện, kiểm chứng trích dẫn và thực hành công bằng trí tuệ.</p>
             </header>
-            <div class="tab-bar" role="tablist">
-              <button type="button" role="tab" aria-selected="${activeTab === 'stratify' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'stratify' ? 'active' : ''}" data-act="setHeritageTab" data-a="stratify">A. Phân tầng</button>
-              <button type="button" role="tab" aria-selected="${activeTab === 'aspects' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'aspects' ? 'active' : ''}" data-act="setHeritageTab" data-a="aspects">B. 10 phương diện (${Object.keys(DATA.HERITAGE_PROFILES).length})</button>
-              <button type="button" role="tab" aria-selected="${activeTab === 'quotes' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'quotes' ? 'active' : ''}" data-act="setHeritageTab" data-a="quotes">C. Trích dẫn (${DATA.HERITAGE_QUOTES.length})</button>
-              <button type="button" role="tab" aria-selected="${activeTab === 'exercise' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'exercise' ? 'active' : ''}" data-act="setHeritageTab" data-a="exercise">D. Bài tập 9 bước</button>
+            <div class="tab-bar" role="tablist" aria-label="Phân mục Di sản Tư tưởng">
+              <button type="button" id="her-tab-stratify" role="tab" tabindex="${activeTab === 'stratify' ? '0' : '-1'}" aria-controls="her-panel" aria-selected="${activeTab === 'stratify' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'stratify' ? 'active' : ''}" data-act="setHeritageTab" data-a="stratify">A. Phân tầng</button>
+              <button type="button" id="her-tab-aspects" role="tab" tabindex="${activeTab === 'aspects' ? '0' : '-1'}" aria-controls="her-panel" aria-selected="${activeTab === 'aspects' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'aspects' ? 'active' : ''}" data-act="setHeritageTab" data-a="aspects">B. 10 phương diện (${Object.keys(DATA.HERITAGE_PROFILES).length})</button>
+              <button type="button" id="her-tab-quotes" role="tab" tabindex="${activeTab === 'quotes' ? '0' : '-1'}" aria-controls="her-panel" aria-selected="${activeTab === 'quotes' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'quotes' ? 'active' : ''}" data-act="setHeritageTab" data-a="quotes">C. Trích dẫn (${DATA.HERITAGE_QUOTES.length})</button>
+              <button type="button" id="her-tab-exercise" role="tab" tabindex="${activeTab === 'exercise' ? '0' : '-1'}" aria-controls="her-panel" aria-selected="${activeTab === 'exercise' ? 'true' : 'false'}" class="tab-btn ${activeTab === 'exercise' ? 'active' : ''}" data-act="setHeritageTab" data-a="exercise">D. Bài tập 9 bước</button>
             </div>
-            ${sub}
+            <div id="her-panel" role="tabpanel" aria-labelledby="her-tab-${this.esc(activeTab)}">
+              ${sub}
+            </div>
           </div>
         `;
       },
@@ -408,8 +413,8 @@ Object.assign(UI, {
       setHeritageStance(st) {
         this.syncHeritageDraft(false);
         STORE.state.heritageDraft.stance = st;
-        STORE.save();
-        this.render();
+        STORE.save({ light: true });
+        this.render({ preserveFocus: true });
       },
 
       setHeritageTab(tab) {
@@ -423,13 +428,20 @@ Object.assign(UI, {
         const g = id => document.getElementById(id)?.value;
         const c = id => document.getElementById(id)?.checked;
         const d = STORE.state.heritageDraft;
-        if (g('h-target') !== undefined) d.target = g('h-target');
+        let changed = false;
+        const tVal = g('h-target');
+        if (tVal !== undefined && tVal !== d.target) { d.target = tVal; changed = true; }
         ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'].forEach(k => {
           const v = g('h-' + k);
-          if (v !== undefined) d[k] = v;
+          if (v !== undefined && v !== d[k]) { d[k] = v; changed = true; }
         });
         if (c('rb-ev') !== undefined) {
-          d.rubric = { ev: !!c('rb-ev'), steel: !!c('rb-steel'), hist: !!c('rb-hist'), fals: !!c('rb-fals') };
+          const prevRb = d.rubric || { ev: false, steel: false, hist: false, fals: false };
+          const nextRb = { ev: !!c('rb-ev'), steel: !!c('rb-steel'), hist: !!c('rb-hist'), fals: !!c('rb-fals') };
+          if (nextRb.ev !== !!prevRb.ev || nextRb.steel !== !!prevRb.steel || nextRb.hist !== !!prevRb.hist || nextRb.fals !== !!prevRb.fals) {
+            changed = true;
+          }
+          d.rubric = nextRb;
           const badge = document.getElementById('rb-score-badge');
           if (badge) {
             const score = [d.rubric.ev, d.rubric.steel, d.rubric.hist, d.rubric.fals].filter(Boolean).length;
@@ -437,7 +449,7 @@ Object.assign(UI, {
             badge.className = `badge ${score === 4 ? 'b-verified' : 'b-example'}`;
           }
         }
-        STORE.save();
+        if (changed || notify) STORE.save();
         if (notify) this.toast('Đã lưu bản nháp.');
       },
 

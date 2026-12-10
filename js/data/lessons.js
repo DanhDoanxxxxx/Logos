@@ -74,6 +74,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Bẫy “Kết quả đúng chứng minh suy luận đúng” trong đầu tư & quản trị",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Minh quyết định dồn toàn bộ tiền tiết kiệm mua cổ phiếu công ty Z chỉ dựa trên lý lẽ: “Mọi công ty tăng giá gấp đôi năm ngoái đều là công ty tốt; công ty Z năm ngoái tăng gấp đôi; vậy năm nay Z chắc chắn tiếp tục tăng mạnh.” Sáu tháng sau, cổ phiếu Z tăng thêm 40% nhờ một hợp đồng bất ngờ. Minh kết luận phương pháp phân tích của mình rất chặt chẽ.",
       "steps": [
         "Tách cấu trúc: P1 “Tăng gấp đôi năm ngoái → Công ty tốt” (tiền đề khái quát hóa quá mức, sai thực tế) và P2 ẩn “Công ty tốt → Cổ phiếu chắc chắn tăng tiếp năm nay” (nhầm lẫn giữa chất lượng doanh nghiệp và định giá thị trường).",
@@ -94,17 +95,20 @@ Object.assign(DATA, {
         "cite": "Aristotle (k. 350 TCN). Prior Analytics.",
         "note": "Văn bản gốc đặt nền móng phân tách hình thức suy luận khỏi nội dung thực tế.",
         "q": "Aristotle Prior Analytics validity deductive",
-        "sepUrl": "https://plato.stanford.edu/entries/aristotle-logic/"
+        "sepUrl": "https://plato.stanford.edu/entries/aristotle-logic/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Irving M. Copi, Carl Cohen & Kenneth McMahon. Introduction to Logic.",
         "note": "Giáo trình đại học kinh điển trình bày hệ thống về Validity, Soundness, phản ví dụ và suy luận quy nạp.",
-        "q": "Irving Copi Introduction to Logic validity soundness"
+        "q": "Irving Copi Introduction to Logic validity soundness",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Patrick J. Hurley. A Concise Introduction to Logic.",
         "note": "Tài liệu thực hành rõ ràng về phương pháp phản ví dụ và phân biệt diễn dịch – quy nạp.",
-        "q": "Patrick Hurley Concise Introduction to Logic validity soundness"
+        "q": "Patrick Hurley Concise Introduction to Logic validity soundness",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -188,6 +192,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Báo cáo dinh dưỡng được tập đoàn thực phẩm tài trợ",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Một nghiên cứu công bố rằng uống đồ uống có đường ở mức vừa phải không làm tăng nguy cơ bệnh chuyển hóa. Báo chí phát hiện nghiên cứu do một hiệp hội nước giải khát tài trợ 100%, đồng thời nhiều nhà khoa học độc lập chỉ ra mẫu khảo sát chỉ theo dõi trong 3 tuần (quá ngắn để thấy biến đổi chuyển hóa) và không công khai dữ liệu thô.",
       "steps": [
         "Lỗi Ad Hominem thô sơ sẽ chỉ nói: “Do hãng nước ngọt trả tiền nên kết quả chắc chắn bịa đặt.”",
@@ -207,18 +212,21 @@ Object.assign(DATA, {
       {
         "cite": "Douglas Walton (1998). Ad Hominem Arguments. University of Alabama Press.",
         "note": "Chuyên khảo học thuật phân định rõ ranh giới giữa phê bình tư cách hợp lý và ngụy biện Ad Hominem.",
-        "q": "Douglas Walton 1998 Ad Hominem Arguments"
+        "q": "Douglas Walton 1998 Ad Hominem Arguments",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Irving M. Copi, Carl Cohen & Kenneth McMahon. Introduction to Logic.",
         "note": "Chương phân loại hệ thống các ngụy biện phi hình thức về tính liên quan và bóp méo lập luận.",
         "q": "Copi informal fallacies ad hominem straw man",
-        "sepUrl": "https://plato.stanford.edu/entries/logic-informal/"
+        "sepUrl": "https://plato.stanford.edu/entries/logic-informal/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Frans H. van Eemeren & Rob Grootendorst (2004). A Systematic Theory of Argumentation. Cambridge University Press.",
         "note": "Khung đối thoại thực dụng (Pragma-dialectics) xem ngụy biện là hành vi cản trở giải quyết bất đồng hợp lý.",
-        "q": "van Eemeren Grootendorst 2004 Systematic Theory of Argumentation"
+        "q": "van Eemeren Grootendorst 2004 Systematic Theory of Argumentation",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -298,6 +306,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Hai nhà đầu tư đọc cùng một báo cáo tài chính",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Công ty X công bố doanh thu tăng 25% nhưng dòng tiền kinh doanh âm hai quý liên tiếp và hàng tồn kho tăng nhanh. Nhà đầu tư A (đang nắm giữ cổ phiếu X) chỉ trích dẫn dòng doanh thu tăng 25% để khẳng định “công ty tăng trưởng vượt bậc”. Nhà đầu tư B (đã bán khống cổ phiếu X) chỉ trích dẫn dòng tiền âm để khẳng định “công ty sắp phá sản”.",
       "steps": [
         "Cả A và B đều dùng dữ kiện có thật — không ai bịa số liệu — nhưng cả hai đều rơi vào tìm kiếm và diễn giải chọn lọc phục vụ vị thế tài chính sẵn có (Motivated Reasoning).",
@@ -317,27 +326,32 @@ Object.assign(DATA, {
       {
         "cite": "Peter C. Wason (1960). On the failure to eliminate hypotheses in a conceptual task. Quarterly Journal of Experimental Psychology, 12(3), 129–140.",
         "note": "Nghiên cứu gốc bài toán 2–4–6 (nên đọc kèm bình luận của Klayman & Ha, 1987).",
-        "q": "Peter Wason 1960 On the failure to eliminate hypotheses"
+        "q": "Peter Wason 1960 On the failure to eliminate hypotheses",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Raymond S. Nickerson (1998). Confirmation Bias: A Ubiquitous Phenomenon in Many Guises. Review of General Psychology, 2(2), 175–220.",
         "note": "Bài tổng quan học thuật toàn diện nhất về cơ chế và biểu hiện của thiên kiến xác nhận.",
-        "q": "Raymond Nickerson 1998 Confirmation Bias A Ubiquitous Phenomenon"
+        "q": "Raymond Nickerson 1998 Confirmation Bias A Ubiquitous Phenomenon",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Ziva Kunda (1990). The case for motivated reasoning. Psychological Bulletin, 108(3), 480–498.",
         "note": "Nghiên cứu kinh điển về vai trò của động cơ trong việc điều hướng suy luận và tìm kiếm ký ức.",
-        "q": "Ziva Kunda 1990 The case for motivated reasoning"
+        "q": "Ziva Kunda 1990 The case for motivated reasoning",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Hugo Mercier & Dan Sperber (2011). Why do humans reason? Arguments for an argumentative theory. Behavioral and Brain Sciences, 34(2), 57–74.",
         "note": "Giả thuyết lý thuyết cạnh tranh còn tranh luận về chức năng tiến hóa xã hội của lý trí.",
-        "q": "Hugo Mercier Dan Sperber 2011 Why do humans reason"
+        "q": "Hugo Mercier Dan Sperber 2011 Why do humans reason",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Keith E. Stanovich, Richard F. West & Maggie E. Toplak (2013). Myside bias, rational thinking, and intelligence. Current Directions in Psychological Science, 22(4), 259–264.",
         "note": "Tổng quan cho thấy mức độ thiên lệch về phía mình (myside bias) có rất ít liên hệ với trí thông minh.",
-        "q": "Stanovich West Toplak 2013 Myside bias rational thinking intelligence"
+        "q": "Stanovich West Toplak 2013 Myside bias rational thinking intelligence",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -421,6 +435,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Tại sao hai người cùng dự một cuộc họp lại kể hai câu chuyện trái ngược?",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Sau một cuộc họp căng thẳng kéo dài 90 phút không có biên bản ghi chép, Lan quả quyết trưởng nhóm đã đồng ý lùi hạn nộp 1 tuần, còn Hùng khẳng định trưởng nhóm chỉ nói “sẽ xem xét nếu khách hàng đồng ý”. Cả hai đều tin đối phương cố tình nói dối.",
       "steps": [
         "Trong 90 phút căng thẳng, trí nhớ làm việc quá tải khiến mỗi người chỉ mã hóa một phần luồng trao đổi phù hợp với mối bận tâm của mình (chú ý chọn lọc).",
@@ -440,22 +455,26 @@ Object.assign(DATA, {
       {
         "cite": "Nelson Cowan (2001). The magical number 4 in short-term memory: A reconsideration of mental storage capacity. Behavioral and Brain Sciences, 24(1), 87–114.",
         "note": "Tổng quan thực nghiệm cập nhật lại giới hạn 7±2 kinh điển của Miller (1956) về khoảng 4 khối lõi.",
-        "q": "Nelson Cowan 2001 magical number 4 short-term memory"
+        "q": "Nelson Cowan 2001 magical number 4 short-term memory",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Elizabeth F. Loftus & John C. Palmer (1974). Reconstruction of automobile destruction. Journal of Verbal Learning and Verbal Behavior, 13(5), 585–589.",
         "note": "Thực nghiệm kinh điển cho thấy ngôn ngữ câu hỏi làm lệch ước lượng và lời kể của nhân chứng.",
-        "q": "Loftus Palmer 1974 Reconstruction of automobile destruction"
+        "q": "Loftus Palmer 1974 Reconstruction of automobile destruction",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Jonathan St. B. T. Evans & Keith E. Stanovich (2013). Dual-Process Theories of Higher Cognition: Advancing the Debate. Perspectives on Psychological Science, 8(3), 223–241.",
         "note": "Tổng hợp chặt chẽ các phê bình và hiệu chỉnh học thuật đối với Thuyết Xử lý Kép.",
-        "q": "Evans Stanovich 2013 Dual-Process Theories of Higher Cognition"
+        "q": "Evans Stanovich 2013 Dual-Process Theories of Higher Cognition",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Daniel Kahneman & Gary Klein (2009). Conditions for intuitive expertise: A failure to disagree. American Psychologist, 64(6), 515–526.",
         "note": "Cuộc đối thoại mẫu mực giữa hai trường phái trái ngược để xác định khi nào trực giác đáng tin.",
-        "q": "Kahneman Klein 2009 Conditions for intuitive expertise"
+        "q": "Kahneman Klein 2009 Conditions for intuitive expertise",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -537,6 +556,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Sử dụng AI làm bạn đồng hành học tập mà không giao phó tư duy",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Một sinh viên nhờ AI tóm tắt tranh luận giữa Mạnh Tử và Tuân Tử để viết tiểu luận. AI trả về bài phân tích rất mạch lạc kèm 3 trích dẫn chữ Hán kèm số trang cụ thể. Sinh viên ấn tượng bởi giọng văn tự tin nên chép thẳng vào bài mà không kiểm tra lại văn bản gốc.",
       "steps": [
         "Lỗi nhận thức: Nhầm lẫn giữa “văn phong mạch lạc, tự tin” (tín hiệu bề mặt) với “độ chính xác học thuật” (bằng chứng gốc).",
@@ -554,25 +574,30 @@ Object.assign(DATA, {
     "researchNote": "Nhận thức luận xã hội (Social Epistemology — Alvin Goldman, Jennifer Lackey) và lý thuyết lập luận uy tín (Walton, 1997) tiếp tục nghiên cứu sâu bài toán cốt lõi của thời đại chuyên môn hóa: làm sao người không chuyên đánh giá hợp lý khi các chuyên gia bất đồng với nhau.",
     "refs": [
       {
-        "cite": "Plato (k. 399 TCN). Apology.",
-        "note": "Văn bản ghi lại tinh thần tự chất vấn của Socrates trước hội đồng Athens.",
-        "q": "Plato Apology unexamined life Socrates"
+        "cite": "Plato (k. 399 TCN). Apology (38a).",
+        "note": "Đối thoại thời kỳ đầu của Plato tái hiện tinh thần tự chất vấn của Socrates trước hội đồng Athens (phân biệt Socrates lịch sử — người không viết sách — với học thuyết riêng của Plato trong các đối thoại giữa như Republic).",
+        "q": "Plato Apology 38a unexamined life historical Socrates",
+        "sepUrl": "https://plato.stanford.edu/entries/socrates/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Immanuel Kant (1784). Beantwortung der Frage: Was ist Aufklärung? (What Is Enlightenment?).",
         "note": "Bài luận nền tảng về tinh thần tự chủ lý trí (Sapere aude).",
         "q": "Immanuel Kant 1784 What Is Enlightenment Sapere aude",
-        "sepUrl": "https://plato.stanford.edu/entries/kant/"
+        "sepUrl": "https://plato.stanford.edu/entries/kant/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Douglas Walton (1997). Appeal to Expert Opinion: Arguments from Authority. Penn State University Press.",
         "note": "Khung 6 câu hỏi phê phán phân biệt tham khảo chuyên môn hợp lý với ngụy biện uy tín.",
-        "q": "Douglas Walton 1997 Appeal to Expert Opinion"
+        "q": "Douglas Walton 1997 Appeal to Expert Opinion",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Alvin I. Goldman (2001). Experts: Which Ones Should You Trust? Philosophy and Phenomenological Research, 63(1), 85–110.",
         "note": "Bài báo kinh điển về cách người không chuyên đánh giá xung đột giữa các chuyên gia.",
-        "q": "Alvin Goldman 2001 Experts Which Ones Should You Trust"
+        "q": "Alvin Goldman 2001 Experts Which Ones Should You Trust",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -657,6 +682,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Tin tức: “Người uống 3 tách cà phê mỗi ngày sống thọ hơn”",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Một nghiên cứu quan sát theo dõi 20.000 người trong 10 năm ghi nhận nhóm uống 2–3 tách cà phê mỗi ngày có tỷ lệ tử vong thấp hơn 12% so với nhóm không uống cà phê. Nhiều bài chia sẻ kết luận: “Hãy bắt đầu uống 3 tách cà phê mỗi ngày để kéo dài tuổi thọ!”.",
       "steps": [
         "Kiểm tra biến gây nhiễu: Những người KHÔNG uống cà phê có thể bao gồm nhiều người đã mắc bệnh tim mạch, dạ dày hoặc mất ngủ nặng nên bác sĩ khuyên kiêng cà phê (nhân quả ngược / healthy user bias).",
@@ -676,23 +702,27 @@ Object.assign(DATA, {
       {
         "cite": "Austin Bradford Hill (1965). The Environment and Disease: Association or Causation? Proceedings of the Royal Society of Medicine, 58(5), 295–300.",
         "note": "Khung 9 tiêu chí kinh điển giúp phân biệt liên hệ thống kê với quan hệ nhân quả khi không thể làm RCT.",
-        "q": "Austin Bradford Hill 1965 Environment and Disease Association or Causation"
+        "q": "Austin Bradford Hill 1965 Environment and Disease Association or Causation",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Karl R. Popper (1959). The Logic of Scientific Discovery. (Bản gốc tiếng Đức 1934).",
         "note": "Tác phẩm nền tảng về tiêu chuẩn Khả bác (Falsifiability) trong triết học khoa học.",
         "q": "Karl Popper Logic of Scientific Discovery falsifiability",
-        "sepUrl": "https://plato.stanford.edu/entries/popper/"
+        "sepUrl": "https://plato.stanford.edu/entries/popper/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Open Science Collaboration (2015). Estimating the reproducibility of psychological science. Science, 349(6251).",
         "note": "Nghiên cứu cột mốc đánh giá mức độ tái lập của 100 nghiên cứu tâm lý học thực nghiệm.",
-        "q": "Open Science Collaboration 2015 Estimating reproducibility psychological science"
+        "q": "Open Science Collaboration 2015 Estimating reproducibility psychological science",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Judea Pearl & Dana Mackenzie (2018). The Book of Why: The New Science of Cause and Effect.",
         "note": "Trình bày trực quan về bậc thang nhân quả, biến gây nhiễu và Nghịch lý Simpson.",
-        "q": "Judea Pearl Book of Why causal inference Simpson paradox"
+        "q": "Judea Pearl Book of Why causal inference Simpson paradox",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -774,6 +804,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Tranh luận về làm việc từ xa (Remote) vs lên văn phòng",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Giám đốc muốn nhân viên lên văn phòng 5 ngày/tuần vì “nhiều cuộc trao đổi trực tiếp tạo ra sáng kiến tốt hơn”. Nhóm kỹ sư muốn làm từ xa hoàn toàn vì “tiết kiệm 2 giờ di chuyển mỗi ngày giúp tăng năng suất viết mã”. Hai bên bế tắc suốt nhiều tháng.",
       "steps": [
         "Giải phẫu Toulmin cho thấy cả hai bên đều có Grounds có thật, nhưng mỗi bên ẩn giấu một Warrant ưu tiên giá trị khác nhau (sáng tạo phối hợp nhóm vs hiệu suất tập trung sâu cá nhân) và đều thiếu Qualifier/Rebuttal.",
@@ -794,17 +825,20 @@ Object.assign(DATA, {
         "cite": "Stephen E. Toulmin (1958). The Uses of Argument. Cambridge University Press.",
         "note": "Tác phẩm gốc đề xuất mô hình 6 thành phần phân tích lập luận đời thực.",
         "q": "Stephen Toulmin 1958 The Uses of Argument",
-        "sepUrl": "https://plato.stanford.edu/entries/logic-informal/"
+        "sepUrl": "https://plato.stanford.edu/entries/logic-informal/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Daniel C. Dennett (2013). Intuition Pumps and Other Tools for Thinking. W. W. Norton.",
         "note": "Trình bày Quy tắc Rapoport về nghệ thuật phản biện công bằng trước khi bác bỏ.",
-        "q": "Daniel Dennett Rapoport rules criticism steelman"
+        "q": "Daniel Dennett Rapoport rules criticism steelman",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Aristotle. Rhetoric.",
         "note": "Nguồn gốc khái niệm Enthymeme (lập luận có tiền đề ngầm dựa trên hiểu biết chung của người nghe).",
-        "q": "Aristotle Rhetoric enthymeme hidden premise"
+        "q": "Aristotle Rhetoric enthymeme hidden premise",
+        "sourceLevel": "PRIMARY"
       }
     ],
     "relatedConcepts": [
@@ -889,6 +923,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Kiểm chứng một đoạn trích “Bác sĩ Harvard tiết lộ bí mật bị giấu kín”",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Một video ngắn 60 giây lan truyền mạnh với tiêu đề: “Bác sĩ Harvard tiết lộ thực phẩm X bị các hãng dược giấu kín vì chữa khỏi tiểu đường chỉ sau 2 tuần”. Video cắt cảnh một người mặc áo blouse trắng đứng trong phòng thí nghiệm kèm phụ đề giật gân và đường dẫn bán thực phẩm chức năng.",
       "steps": [
         "Stop: Tín hiệu cảm xúc mạnh (“bí mật bị giấu kín”, “chữa khỏi chỉ sau 2 tuần”) + động cơ bán hàng lộ rõ ở cuối video.",
@@ -908,27 +943,32 @@ Object.assign(DATA, {
       {
         "cite": "Sam Wineburg & Sarah McGrew (2019). Lateral Reading and the Nature of Expertise: Reading Less and Learning More When Evaluating Digital Information. Teachers College Record, 121(11).",
         "note": "Nghiên cứu thực nghiệm cột mốc tại Stanford về cách chuyên gia kiểm chứng đánh giá thông tin trực tuyến.",
-        "q": "Wineburg McGrew 2019 Lateral Reading Nature of Expertise"
+        "q": "Wineburg McGrew 2019 Lateral Reading Nature of Expertise",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Amos Tversky & Daniel Kahneman (1981). The Framing of Decisions and the Psychology of Choice. Science, 211(4481), 453–458.",
         "note": "Nghiên cứu kinh điển chứng minh cách đóng khung ngôn từ làm đảo ngược lựa chọn dù toán học tương đương.",
-        "q": "Tversky Kahneman 1981 Framing of Decisions Psychology of Choice"
+        "q": "Tversky Kahneman 1981 Framing of Decisions Psychology of Choice",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Claire Wardle & Hossein Derakhshan (2017). Information Disorder: Toward an interdisciplinary framework. Council of Europe.",
         "note": "Khung phân loại có ảnh hưởng rộng giữa Misinformation, Disinformation và Malinformation.",
-        "q": "Wardle Derakhshan 2017 Information Disorder Council of Europe"
+        "q": "Wardle Derakhshan 2017 Information Disorder Council of Europe",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Seth Flaxman, Sharad Goel & Justin M. Rao (2016). Filter Bubbles, Echo Chambers, and Online News Consumption. Public Opinion Quarterly, 80(S1), 298–320.",
         "note": "Nghiên cứu thực nghiệm cho thấy bức tranh về buồng vang tin tức phức tạp hơn giả định phổ thông.",
-        "q": "Flaxman Goel Rao 2016 Filter Bubbles Echo Chambers Online News"
+        "q": "Flaxman Goel Rao 2016 Filter Bubbles Echo Chambers Online News",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Christopher A. Bail và cs. (2018). Exposure to opposing views on social media can increase political polarization. Proceedings of the National Academy of Sciences, 115(37), 9216–9221.",
         "note": "Thực nghiệm trên Twitter cho thấy chỉ tiếp xúc quan điểm trái chiều không tự động làm giảm phân cực (kết quả còn tranh luận, nên đọc kèm các nghiên cứu phản biện).",
-        "q": "Bail 2018 Exposure to opposing views social media increase political polarization PNAS"
+        "q": "Bail 2018 Exposure to opposing views social media increase political polarization PNAS",
+        "sourceLevel": "PRIMARY"
       }
     ],
     "relatedConcepts": [
@@ -1011,6 +1051,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Thừa nhận sai lầm trước tập thể: chi phí cái tôi vs uy tín dài hạn",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Trong một dự án quan trọng, bạn từng bảo vệ rất quyết liệt phương án kỹ thuật A trước toàn nhóm. Hai tuần sau, kết quả thử nghiệm thực tế cho thấy phương án A có điểm nghẽn nghiêm trọng và phương án B (của người từng bất đồng với bạn) hợp lý hơn. Nhiều đồng nghiệp khuyên bạn nên “lái nhẹ số liệu” để giữ thể diện.",
       "steps": [
         "Xung đột cốt lõi: Động cơ bảo vệ bản sắc (cái tôi ngắn hạn) đối đầu trực tiếp với Đức hạnh trí tuệ (trung thực trước bằng chứng và trách nhiệm với dự án).",
@@ -1031,23 +1072,27 @@ Object.assign(DATA, {
         "cite": "William Kingdon Clifford (1877). The Ethics of Belief. Contemporary Review.",
         "note": "Bài tiểu luận kinh điển đặt ra câu chuyện con tàu và chuẩn mực trách nhiệm đạo đức trước bằng chứng.",
         "q": "W. K. Clifford 1877 The Ethics of Belief shipowner",
-        "sepUrl": "https://plato.stanford.edu/entries/ethics-belief/"
+        "sepUrl": "https://plato.stanford.edu/entries/ethics-belief/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "William James (1896). The Will to Believe. The New World.",
         "note": "Phản hồi triết học nổi tiếng đối thoại trực tiếp với Clifford về những lựa chọn sống còn vượt ngoài bằng chứng thuần túy.",
-        "q": "William James 1896 The Will to Believe Clifford"
+        "q": "William James 1896 The Will to Believe Clifford",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Linda Trinkaus Zagzebski (1996). Virtues of the Mind: An Inquiry into the Nature of Virtue and the Ethical Foundations of Knowledge. Cambridge University Press.",
         "note": "Công trình nền tảng của Nhận thức luận Đức hạnh đương đại.",
         "q": "Linda Zagzebski 1996 Virtues of the Mind",
-        "sepUrl": "https://plato.stanford.edu/entries/epistemology-virtue/"
+        "sepUrl": "https://plato.stanford.edu/entries/epistemology-virtue/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Jason Baehr (2011). The Inquiring Mind: On Intellectual Virtues and Virtue Epistemology. Oxford University Press.",
         "note": "Phân tích rõ nét cấu trúc của các đức hạnh trí tuệ (khiêm tốn, công bằng, dũng khí, cởi mở).",
-        "q": "Jason Baehr 2011 The Inquiring Mind intellectual virtues"
+        "q": "Jason Baehr 2011 The Inquiring Mind intellectual virtues",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -1135,6 +1180,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Quyết định mở quán cà phê đầu tay bằng Base Rate & Pre-mortem",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Hải đang rất hào hứng mở quán cà phê vì bạn bè khen pha ngon và một mặt bằng đẹp vừa trống (Hải tự tin 90% sẽ có lãi trong 6 tháng). Tuy nhiên, Hải chưa từng kinh doanh F&B và dự định dùng 80% tiền tích lũy gia đình.",
       "steps": [
         "Áp dụng Base Rate (Góc nhìn bên ngoài): Khảo sát tỷ lệ quán cà phê mới trụ vững và hòa vốn sau năm đầu tại khu vực tương tự — nhận ra tỷ lệ thất bại trong ngành khá cao, lập tức hạ độ tự tin chủ quan từ 90% xuống mức thực tế hơn (ví dụ 35%–45%).",
@@ -1154,22 +1200,26 @@ Object.assign(DATA, {
       {
         "cite": "Gerd Gigerenzer & Ulrich Hoffrage (1995). How to Improve Bayesian Reasoning Without Instruction: Frequency Formats. Psychological Review, 102(4), 684–704.",
         "note": "Nghiên cứu thực nghiệm chứng minh cách dùng tần suất tự nhiên giúp con người giải bài toán Bayes trực quan và chính xác hơn nhiều lần.",
-        "q": "Gigerenzer Hoffrage 1995 Frequency Formats Bayesian reasoning"
+        "q": "Gigerenzer Hoffrage 1995 Frequency Formats Bayesian reasoning",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Amos Tversky & Daniel Kahneman (1974). Judgment under Uncertainty: Heuristics and Biases. Science, 185(4157), 1124–1131.",
         "note": "Bài báo nền tảng về các lối tắt nhận thức và lỗi bỏ qua tỷ lệ nền (Base-Rate Neglect).",
-        "q": "Tversky Kahneman 1974 Judgment under Uncertainty Heuristics Biases"
+        "q": "Tversky Kahneman 1974 Judgment under Uncertainty Heuristics Biases",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Philip E. Tetlock & Dan Gardner (2015). Superforecasting: The Art and Science of Prediction. Crown.",
         "note": "Tổng hợp kết quả dự án thực nghiệm quy mô lớn về hiệu chỉnh xác suất và cập nhật niềm tin.",
-        "q": "Philip Tetlock Superforecasting calibration base rate"
+        "q": "Philip Tetlock Superforecasting calibration base rate",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Gary Klein (2007). Performing a Project Premortem. Harvard Business Review.",
         "note": "Giới thiệu kỹ thuật Tiền tử thi nhằm phát hiện điểm mù rủi ro trước khi triển khai quyết định lớn.",
-        "q": "Gary Klein 2007 Performing a Project Premortem Harvard Business Review"
+        "q": "Gary Klein 2007 Performing a Project Premortem Harvard Business Review",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -1257,6 +1307,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Chuyển từ “tê liệt trên giấy” sang “thử nghiệm nhỏ có kiểm chứng”",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Lan muốn chuyển sang làm thiết kế sản phẩm nhưng suốt 5 tháng vẫn do dự vì lo ngại tỷ lệ cạnh tranh cao, sợ mắc thiên kiến lạc quan và liên tục đọc thêm tài liệu mà chưa làm dự án thực tế nào.",
       "steps": [
         "Nhận diện Tê liệt Phân tích: Lan phát hiện mình đang áp dụng công cụ phòng thủ rủi ro như thể bước đi tiếp theo là “nghỉ việc ngay lập tức” (quyết định 1 chiều), trong khi thực tế cô có thể tạo một bước đi 2 chiều chi phí thấp.",
@@ -1275,24 +1326,28 @@ Object.assign(DATA, {
     "refs": [
       {
         "cite": "Emily Pronin, Daniel Y. Lin & Lee Ross (2002). The Bias Blind Spot: Perceptions of Bias in Self Versus Others. Personality and Social Psychology Bulletin, 28(3), 369–381.",
-        "note": "Nghiên cứu nền tảng chứng minh con người nhìn thấy thiên kiến ở người khác dễ hơn rất nhiều so với ở chính mình.",
-        "q": "Pronin Lin Ross 2002 Bias Blind Spot perceptions of bias self others"
+        "note": "Nghiên cứu nền tảng cho thấy người tham gia tự đánh giá bản thân ít thiên kiến hơn người khác.",
+        "q": "Pronin Lin Ross 2002 Bias Blind Spot perceptions of bias self others",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Richard F. West, Russell J. Meserve & Keith E. Stanovich (2012). Cognitive Sophistication Does Not Attenuate the Bias Blind Spot. Journal of Personality and Social Psychology, 103(3), 506–519.",
-        "note": "Bằng chứng thực nghiệm cho thấy trí thông minh và năng lực phân tích cao không tự làm giảm Điểm mù Thiên kiến.",
-        "q": "West Meserve Stanovich 2012 Cognitive Sophistication Bias Blind Spot"
+        "note": "Khảo sát cho thấy năng lực tư duy phân tích cao không làm giảm Điểm mù Thiên kiến (và có tương quan thuận nhẹ với khoảng cách tự đánh giá mình vs người khác trên một số thiên kiến nhận thức).",
+        "q": "West Meserve Stanovich 2012 Cognitive Sophistication Bias Blind Spot",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Charles Sanders Peirce (1903). Pragmatism as a Principle and Method of Right Thinking (Harvard Lectures on Abduction).",
         "note": "Nền tảng triết học khoa học về Suy luận Giả thuyết (Abduction) — theo Peirce, là thao tác logic duy nhất đưa ý tưởng mới vào, trước khi diễn dịch và quy nạp kiểm chứng nó.",
         "q": "Charles Sanders Peirce Abduction logic of discovery",
-        "sepUrl": "https://plato.stanford.edu/entries/abduction/"
+        "sepUrl": "https://plato.stanford.edu/entries/abduction/",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Barry Schwartz et al. (2002). Maximizing Versus Satisficing: Happiness Is a Matter of Choice. Journal of Personality and Social Psychology, 83(5), 1178–1197.",
         "note": "Nghiên cứu về tâm lý cầu toàn tối đa hóa (Maximizing) gắn với hối tiếc, kém hài lòng và cầu toàn hơn so với lối chọn theo ngưỡng đủ tốt (Satisficing).",
-        "q": "Barry Schwartz 2002 Maximizing versus Satisficing decision paralysis"
+        "q": "Barry Schwartz 2002 Maximizing versus Satisficing decision paralysis",
+        "sourceLevel": "PRIMARY"
       }
     ],
     "relatedConcepts": [
@@ -1380,6 +1435,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Tin tức: “Ứng dụng thiền giúp giảm 30% điểm lo âu sau 8 tuần”",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Một công ty ứng dụng công bố rằng 400 người tự nguyện đăng ký khi đang cảm thấy căng thẳng nặng, dùng ứng dụng 8 tuần và có điểm lo âu tự khai báo giảm 30%. Họ không có nhóm so sánh và đo bằng bảng câu hỏi do chính người dùng điền (tình huống giả định).",
       "steps": [
         "Hỏi phản thực: Nếu 400 người này không dùng ứng dụng, điểm lo âu có giảm không? Người đăng ký lúc đang căng thẳng nhất thường cải thiện dần theo thời gian và nhờ hồi quy về trung bình, nên “trước–sau” một mình chưa nói gì về ứng dụng.",
@@ -1400,32 +1456,38 @@ Object.assign(DATA, {
         "cite": "Paul W. Holland (1986). Statistics and Causal Inference. Journal of the American Statistical Association, 81(396), 945–960.",
         "note": "Phát biểu rõ “vấn đề cơ bản của suy luận nhân quả” trong khung kết quả tiềm năng của Rubin.",
         "q": "Holland 1986 Statistics and Causal Inference JASA",
-        "sepUrl": "https://plato.stanford.edu/entries/causal-models/"
+        "sepUrl": "https://plato.stanford.edu/entries/causal-models/",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Miguel A. Hernán & James M. Robins (2020). Causal Inference: What If. Chapman & Hall/CRC.",
         "note": "Giáo trình hiện đại về phản thực, thiên kiến chọn mẫu, collider và biểu đồ nhân quả.",
-        "q": "Hernán Robins Causal Inference What If"
+        "q": "Hernán Robins Causal Inference What If",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Kenneth F. Schulz & David A. Grimes (2002). Blinding in randomised trials: hiding who got what. The Lancet, 359(9307), 696–700.",
         "note": "Phân biệt làm mù với giấu phân bổ và giải thích vì sao làm mù giảm sai lệch.",
-        "q": "Schulz Grimes 2002 Blinding in randomised trials hiding who got what"
+        "q": "Schulz Grimes 2002 Blinding in randomised trials hiding who got what",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "David Card & Alan B. Krueger (1994). Minimum Wages and Employment: A Case Study of the Fast-Food Industry in New Jersey and Pennsylvania. American Economic Review, 84(4), 772–793.",
         "note": "Ví dụ kinh điển về khác biệt trong khác biệt; kết luận từng bị tranh luận mạnh.",
-        "q": "Card Krueger 1994 Minimum Wages and Employment fast-food New Jersey Pennsylvania"
+        "q": "Card Krueger 1994 Minimum Wages and Employment fast-food New Jersey Pennsylvania",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Joseph Henrich, Steven J. Heine & Ara Norenzayan (2010). The weirdest people in the world? Behavioral and Brain Sciences, 33(2–3), 61–83.",
         "note": "Cảnh báo về việc khái quát từ các mẫu nghiên cứu lấy chủ yếu từ các xã hội phương Tây, giàu và công nghiệp hóa.",
-        "q": "Henrich Heine Norenzayan 2010 weirdest people in the world"
+        "q": "Henrich Heine Norenzayan 2010 weirdest people in the world",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Marc Mangel & Francisco J. Samaniego (1984). Abraham Wald’s work on aircraft survivability. Journal of the American Statistical Association, 79(386), 259–267.",
         "note": "Ghi lại công trình thực tế của Wald về xác suất sống sót của máy bay.",
-        "q": "Mangel Samaniego 1984 Abraham Wald work on aircraft survivability"
+        "q": "Mangel Samaniego 1984 Abraham Wald work on aircraft survivability",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [
@@ -1518,6 +1580,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Tin tức: “Lương trung bình của công ty tăng 15%”",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Công ty có 10 nhân viên. Năm ngoái 9 người lương 10 triệu/tháng và 1 giám đốc lương 110 triệu (trung bình 20 triệu). Năm nay 9 người vẫn 10 triệu, giám đốc tăng lên 140 triệu. Bản tin viết: “Lương trung bình tăng 15%, từ 20 lên 23 triệu” (số liệu giả định).",
       "steps": [
         "Kiểm tra bản chất của con số: trung bình tăng 15% là đúng (20 lên 23), nhưng trung vị vẫn là 10 triệu, và 9 trên 10 người không được tăng đồng nào. Một giá trị cực lớn đủ kéo trung bình.",
@@ -1537,37 +1600,44 @@ Object.assign(DATA, {
       {
         "cite": "Darrell Huff (1954). How to Lie with Statistics. W. W. Norton.",
         "note": "Cuốn sách phổ biến kinh điển về các cách số liệu bị trình bày gây hiểu lầm.",
-        "q": "Darrell Huff 1954 How to Lie with Statistics"
+        "q": "Darrell Huff 1954 How to Lie with Statistics",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Edward R. Tufte (1983). The Visual Display of Quantitative Information. Graphics Press.",
         "note": "Khái niệm lie factor và các nguyên tắc trình bày dữ liệu trung thực.",
-        "q": "Tufte 1983 Visual Display of Quantitative Information lie factor"
+        "q": "Tufte 1983 Visual Display of Quantitative Information lie factor",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Francis J. Anscombe (1973). Graphs in statistical analysis. The American Statistician, 27(1), 17–21.",
         "note": "Bốn bộ dữ liệu cùng chỉ số tóm tắt nhưng đồ thị khác hẳn nhau.",
-        "q": "Anscombe 1973 Graphs in statistical analysis American Statistician"
+        "q": "Anscombe 1973 Graphs in statistical analysis American Statistician",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Ronald L. Wasserstein & Nicole A. Lazar (2016). The ASA’s statement on p-values: context, process, and purpose. The American Statistician, 70(2), 129–133.",
         "note": "Sáu nguyên tắc chính thức của ASA về việc dùng và hiểu p-value.",
-        "q": "Wasserstein Lazar 2016 ASA statement on p-values"
+        "q": "Wasserstein Lazar 2016 ASA statement on p-values",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Andrew Gelman & Hal Stern (2006). The difference between “significant” and “not significant” is not itself statistically significant. The American Statistician, 60(4), 328–331.",
         "note": "Giải thích lỗi so sánh hai nhóm bằng cách đối chiếu p-value của từng nhóm.",
-        "q": "Gelman Stern 2006 difference between significant and not significant is not itself statistically significant"
+        "q": "Gelman Stern 2006 difference between significant and not significant is not itself statistically significant",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Gerd Gigerenzer, Wolfgang Gaissmaier, Elke Kurz-Milcke, Lisa M. Schwartz & Steven Woloshin (2007). Helping doctors and patients make sense of health statistics. Psychological Science in the Public Interest, 8(2), 53–96.",
         "note": "Ghi nhận mù thống kê trong y tế và đề xuất cách trình bày rủi ro dễ hiểu hơn.",
-        "q": "Gigerenzer 2007 Helping doctors and patients make sense of health statistics"
+        "q": "Gigerenzer 2007 Helping doctors and patients make sense of health statistics",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "William S. Robinson (1950). Ecological correlations and the behavior of individuals. American Sociological Review, 15(3), 351–357.",
         "note": "Bài nền tảng về ngụy biện sinh thái: tương quan cấp nhóm khác tương quan cấp cá nhân.",
-        "q": "Robinson 1950 Ecological correlations and the behavior of individuals"
+        "q": "Robinson 1950 Ecological correlations and the behavior of individuals",
+        "sourceLevel": "PRIMARY"
       }
     ],
     "relatedConcepts": [
@@ -1660,6 +1730,7 @@ Object.assign(DATA, {
     "caseStudy": {
       "title": "Nhóm chat gia đình lan truyền một thông tin sai về sức khỏe",
       "badge": "example",
+      "sourceLevel": "FICTION",
       "context": "Một người thân gửi vào nhóm chat gia đình một bài viết khẳng định một mẹo chữa bệnh mà y văn không ủng hộ. Một thành viên trả lời “Ai tin cái này là ngốc”, người gửi lập tức phản ứng và nhóm chia thành hai phe (tình huống giả định).",
       "steps": [
         "Xác định mục tiêu: giúp người thân có thông tin đúng hay thắng cuộc tranh cãi? Nếu mục tiêu là thông tin đúng, bỏ cách nói làm người kia mất thể diện, vì phản ứng phòng thủ làm người ta khó tiếp thu hơn.",
@@ -1679,28 +1750,33 @@ Object.assign(DATA, {
       {
         "cite": "Frans H. van Eemeren & Rob Grootendorst (2004). A Systematic Theory of Argumentation: The Pragma-Dialectical Approach. Cambridge University Press.",
         "note": "Trình bày mười quy tắc của thảo luận phê phán và cách liên hệ chúng với các kiểu ngụy biện.",
-        "q": "van Eemeren Grootendorst 2004 Systematic Theory of Argumentation pragma-dialectical critical discussion rules"
+        "q": "van Eemeren Grootendorst 2004 Systematic Theory of Argumentation pragma-dialectical critical discussion rules",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "George Lakoff & Mark Johnson (1980). Metaphors We Live By. University of Chicago Press.",
         "note": "Phân tích ẩn dụ “tranh luận là chiến tranh” và đề nghị cách nhìn tranh luận như hợp tác.",
-        "q": "Lakoff Johnson 1980 Metaphors We Live By argument is war"
+        "q": "Lakoff Johnson 1980 Metaphors We Live By argument is war",
+        "sourceLevel": "SECONDARY"
       },
       {
         "cite": "Brendan Nyhan & Jason Reifler (2010). When corrections fail: The persistence of political misperceptions. Political Behavior, 32(2), 303–330.",
         "note": "Báo cáo hiệu ứng phản tác dụng khi sửa thông tin sai ở một số nhóm; công trình gây ảnh hưởng và gây tranh luận.",
-        "q": "Nyhan Reifler 2010 When corrections fail persistence of political misperceptions"
+        "q": "Nyhan Reifler 2010 When corrections fail persistence of political misperceptions",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "Thomas Wood & Ethan Porter (2019). The elusive backfire effect: Mass attitudes’ steadfast factual adherence. Political Behavior, 41(1), 135–163.",
         "note": "Năm thí nghiệm, hơn 10.100 người, 52 vấn đề và không thấy hiệu ứng phản tác dụng; dùng mẫu trực tuyến nên phạm vi khái quát còn bị giới hạn.",
-        "q": "Wood Porter 2019 elusive backfire effect steadfast factual adherence"
+        "q": "Wood Porter 2019 elusive backfire effect steadfast factual adherence",
+        "sourceLevel": "PRIMARY"
       },
       {
         "cite": "David Christensen (2009). Disagreement as evidence: The epistemology of controversy. Philosophy Compass, 4(5), 756–767.",
         "note": "Tổng quan và bảo vệ quan điểm điều chỉnh niềm tin khi bất đồng với người ngang tài.",
         "q": "Christensen 2009 Disagreement as evidence epistemology of controversy",
-        "sepUrl": "https://plato.stanford.edu/entries/disagreement/"
+        "sepUrl": "https://plato.stanford.edu/entries/disagreement/",
+        "sourceLevel": "SECONDARY"
       }
     ],
     "relatedConcepts": [

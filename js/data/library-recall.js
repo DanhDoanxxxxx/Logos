@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================================
-   DATA (5/5): Thư viện Tri thức (40 Khái niệm) & Bộ thẻ Ôn tập Chủ động (32 thẻ)
+   DATA (5/5): Thư viện Tri thức (94 Khái niệm) & Bộ thẻ Ôn tập Chủ động (88 thẻ)
    ========================================================================= */
 Object.assign(DATA, {
       CONCEPTS: [

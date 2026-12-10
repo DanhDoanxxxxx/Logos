@@ -3,20 +3,32 @@
     /* =========================================================================
        2. STORE LAYER — LocalStorage (`logos_v12_state`) + JSON Backup/Restore
        ========================================================================= */
+    /** @type {LogosStore} */
     const STORE = {
       KEY: 'logos_v12_state',
-      SCHEMA_VERSION: 2,
+      SCHEMA_VERSION: 4,
+      MIN_EVIDENCE_PER_COMPETENCY: 2,
       IDB_NAME: 'logos_v3_db',
       IDB_STORE: 'kv',
+      MAX_IMPORT_BYTES: 5 * 1024 * 1024,
+      MAX_LIST_ITEMS: 500,
+      MAX_TEXT_LEN: 10000,
+      MAX_CONTENT_PACKS: 20,
       state: null,
+      _dataRev: 0,
       _baseDataCaptured: false,
       _baseConcepts: null,
       _baseLabScenarios: null,
       _baseRecallDeck: null,
+      _idbConn: null,
+      _idbOpenPromise: null,
+      _idbWriting: false,
+      _idbPendingState: null,
+      _idbQueuePromise: null,
 
       defaults() {
         return {
-          schemaVersion: 2,
+          schemaVersion: 4,
           _savedAt: 0,
           theme: 'light',
           fontScale: 'md',
@@ -57,13 +69,99 @@
           reviewLog: {},
           aiSessions: {},
           contentPacks: [],
-          onboarding: { goal: '', done: false }
+          onboarding: { goal: '', done: false },
+          challengeProgress: {},
+          lessonRubrics: {},
+          competencyEvidence: [],
+          calibrationAnswers: {}
         };
+      },
+
+      _emit(event, payload) {
+        if (typeof BUS !== 'undefined' && BUS && typeof BUS.emit === 'function') {
+          BUS.emit(event, payload);
+        }
+      },
+
+      MIGRATIONS: {
+        // v0 (unversioned legacy logos_v12_state) -> v1
+        0(raw) {
+          const out = Object.assign({}, raw);
+          if (!out.recallState || typeof out.recallState !== 'object') out.recallState = {};
+          if (!out.reviewLog || typeof out.reviewLog !== 'object') out.reviewLog = {};
+          if (!out.aiSessions || typeof out.aiSessions !== 'object') out.aiSessions = {};
+          if (!Array.isArray(out.contentPacks)) out.contentPacks = [];
+          out.schemaVersion = 1;
+          return out;
+        },
+        // v1 -> v2 (FSRS-lite stability/lapses, adaptive onboarding, sync timestamp)
+        1(raw) {
+          const out = Object.assign({}, raw);
+          if (out.recallState && typeof out.recallState === 'object' && !Array.isArray(out.recallState)) {
+            const nextRecall = {};
+            Object.entries(out.recallState).forEach(([k, v]) => {
+              if (!v || typeof v !== 'object' || Array.isArray(v)) return;
+              const numOr = (val, fb) => (val !== null && val !== undefined && val !== '' && Number.isFinite(Number(val)) ? Number(val) : fb);
+              const baseDays = Math.max(1, numOr(v.days, 1));
+              nextRecall[k] = Object.assign({}, v, {
+                ease: numOr(v.ease, 2.5),
+                stability: Math.max(1, numOr(v.stability, baseDays)),
+                lapses: Math.max(0, numOr(v.lapses, 0)),
+                lastReview: Math.max(0, numOr(v.lastReview, 0))
+              });
+            });
+            out.recallState = nextRecall;
+          }
+          if (!out.onboarding || typeof out.onboarding !== 'object') {
+            out.onboarding = { goal: '', done: false };
+          }
+          if (!Number.isFinite(Number(out._savedAt))) out._savedAt = 0;
+          out.schemaVersion = 2;
+          return out;
+        },
+        // v2 -> v3 (3-tier assessment: persisted Logic Challenge progress, Lesson rubrics & Demonstrated Competency evidence)
+        2(raw) {
+          const out = Object.assign({}, raw);
+          if (!out.challengeProgress || typeof out.challengeProgress !== 'object' || Array.isArray(out.challengeProgress)) {
+            out.challengeProgress = {};
+          }
+          if (!out.lessonRubrics || typeof out.lessonRubrics !== 'object' || Array.isArray(out.lessonRubrics)) {
+            out.lessonRubrics = {};
+          }
+          if (!Array.isArray(out.competencyEvidence)) {
+            out.competencyEvidence = [];
+          }
+          out.schemaVersion = 3;
+          return out;
+        },
+        // v3 -> v4 (Engine-verified Logic Counterexamples, Quantitative Calibration Brier Score & Lab Audit timestamps)
+        3(raw) {
+          const out = Object.assign({}, raw);
+          if (!out.calibrationAnswers || typeof out.calibrationAnswers !== 'object' || Array.isArray(out.calibrationAnswers)) {
+            out.calibrationAnswers = {};
+          }
+          out.schemaVersion = 4;
+          return out;
+        }
+      },
+
+      migrate(parsed) {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return parsed;
+        let cur = Object.assign({}, parsed);
+        let ver = Number.isInteger(cur.schemaVersion) && cur.schemaVersion >= 0 ? cur.schemaVersion : 0;
+        while (ver < this.SCHEMA_VERSION) {
+          const fn = this.MIGRATIONS[ver];
+          if (typeof fn === 'function') cur = fn(cur);
+          ver++;
+          cur.schemaVersion = ver;
+        }
+        return cur;
       },
 
       normalize(parsed) {
         const base = this.defaults();
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+        parsed = this.migrate(parsed);
         const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
         const isSafeKey = k => typeof k === 'string' && k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
         const validViews = new Set(['manifesto', 'path', 'lesson', 'heritage', 'logic', 'lab', 'library', 'journal']);
@@ -87,7 +185,9 @@
           ? Array.from(new Set(parsed.bookmarks.filter(id => hasOwnKey(DATA.LESSONS, id))))
           : base.bookmarks;
 
-        const safeStr = (v, fallback = '') => (typeof v === 'string' ? v : fallback);
+        const maxItems = this.MAX_LIST_ITEMS;
+        const maxText = this.MAX_TEXT_LEN;
+        const safeStr = (v, fallback = '', lim = maxText) => (typeof v === 'string' ? v.slice(0, lim) : fallback);
         const safeDate = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : today);
         const safeId = (val, prefix, idx) => {
           const s = typeof val === 'string' ? val.trim() : '';
@@ -121,41 +221,47 @@
         };
 
         merged.reflections = Array.isArray(parsed.reflections)
-          ? parsed.reflections.filter(isObj).map((r, idx) => ({
+          ? parsed.reflections.filter(isObj).slice(0, maxItems).map((r, idx) => ({
               id: safeId(r.id, 'rf', idx),
               date: safeDate(r.date),
               qId: typeof r.qId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(r.qId) ? r.qId : '',
-              question: safeStr(r.question),
+              question: safeStr(r.question, '', 500),
               answer: safeStr(r.answer)
             }))
           : base.reflections;
 
         merged.journal = Array.isArray(parsed.journal)
-          ? parsed.journal.filter(isObj).map((j, idx) => ({
-              id: safeId(j.id, 'j', idx),
-              date: safeDate(j.date),
-              topic: safeStr(j.topic),
-              before: safeStr(j.before),
-              beforeConf: safeConf(j.beforeConf, 75),
-              evidence: safeStr(j.evidence),
-              after: safeStr(j.after),
-              afterConf: safeConf(j.afterConf, 60),
-              falsifier: safeStr(j.falsifier)
-            }))
+          ? parsed.journal.filter(isObj).slice(0, maxItems).map((j, idx) => {
+              const entry = {
+                id: safeId(j.id, 'j', idx),
+                date: safeDate(j.date),
+                topic: safeStr(j.topic, '', 300),
+                before: safeStr(j.before),
+                beforeConf: safeConf(j.beforeConf, 75),
+                evidence: safeStr(j.evidence),
+                after: safeStr(j.after),
+                afterConf: safeConf(j.afterConf, 60),
+                falsifier: safeStr(j.falsifier)
+              };
+              if (typeof j.originKey === 'string' && /^[a-zA-Z0-9_:-]{1,96}$/.test(j.originKey.trim())) {
+                entry.originKey = j.originKey.trim();
+              }
+              return entry;
+            })
           : base.journal;
 
         merged.critiques = Array.isArray(parsed.critiques)
-          ? parsed.critiques.filter(isObj).map((c, idx) => ({
+          ? parsed.critiques.filter(isObj).slice(0, maxItems).map((c, idx) => ({
               id: safeId(c.id, 'cr', idx),
               date: safeDate(c.date),
-              target: safeStr(c.target, 'Nội dung LOGOS'),
-              type: safeStr(c.type),
+              target: safeStr(c.target, 'Nội dung LOGOS', 300),
+              type: safeStr(c.type, '', 200),
               body: safeStr(c.body)
             }))
           : base.critiques;
 
         merged.heritageWorks = Array.isArray(parsed.heritageWorks)
-          ? parsed.heritageWorks.filter(w => isObj(w) && isObj(w.data)).map((w, idx) => ({
+          ? parsed.heritageWorks.filter(w => isObj(w) && isObj(w.data)).slice(0, maxItems).map((w, idx) => ({
               id: safeId(w.id, 'hw', idx),
               date: safeDate(w.date),
               data: cleanHeritageData(w.data, '')
@@ -189,16 +295,17 @@
               hidden: safeStr(v.hidden),
               steelman: safeStr(v.steelman),
               falsifier: safeStr(v.falsifier),
-              check: safeStr(v.check)
+              check: safeStr(v.check),
+              updatedAt: safeNonNeg(v.updatedAt, 0)
             };
           });
         }
 
         merged.customLabCases = Array.isArray(parsed.customLabCases)
-          ? parsed.customLabCases.filter(isObj).map((c, idx) => ({
+          ? parsed.customLabCases.filter(isObj).slice(0, maxItems).map((c, idx) => ({
               id: safeId(c.id, 'cl', idx),
               date: safeDate(c.date),
-              title: safeStr(c.title),
+              title: safeStr(c.title, '', 300),
               claim: safeStr(c.claim),
               grounds: safeStr(c.grounds),
               warrant: safeStr(c.warrant),
@@ -211,29 +318,30 @@
           : [];
 
         merged.premortems = Array.isArray(parsed.premortems)
-          ? parsed.premortems.filter(isObj).map((p, idx) => ({
+          ? parsed.premortems.filter(isObj).slice(0, maxItems).map((p, idx) => ({
               id: safeId(p.id, 'pm', idx),
               date: safeDate(p.date),
-              title: safeStr(p.title),
-              baseRate: safeStr(p.baseRate),
+              title: safeStr(p.title, '', 300),
+              baseRate: safeStr(p.baseRate, '', 500),
               conf: safeConf(p.conf, 75),
-              f1: safeStr(p.f1), s1: safeEnum(p.s1, validSeverities, 'high'), m1: safeStr(p.m1),
-              f2: safeStr(p.f2), s2: safeEnum(p.s2, validSeverities, 'med'),  m2: safeStr(p.m2),
-              f3: safeStr(p.f3), s3: safeEnum(p.s3, validSeverities, 'med'),  m3: safeStr(p.m3),
+              f1: safeStr(p.f1, '', 2000), s1: safeEnum(p.s1, validSeverities, 'high'), m1: safeStr(p.m1, '', 2000),
+              f2: safeStr(p.f2, '', 2000), s2: safeEnum(p.s2, validSeverities, 'med'),  m2: safeStr(p.m2, '', 2000),
+              f3: safeStr(p.f3, '', 2000), s3: safeEnum(p.s3, validSeverities, 'med'),  m3: safeStr(p.m3, '', 2000),
               upside: safeStr(p.upside),
               maxLoss: safeStr(p.maxLoss),
-              killRule: safeStr(p.killRule)
+              killRule: safeStr(p.killRule, '', 1000)
             }))
           : [];
 
         merged.customRecallCards = Array.isArray(parsed.customRecallCards)
           ? parsed.customRecallCards
               .filter(c => isObj(c) && typeof c.q === 'string' && c.q.trim().length > 0)
+              .slice(0, maxItems)
               .map((c, idx) => ({
                 id: safeId(c.id, 'crc', idx),
-                topic: safeStr(c.topic, 'Tự tạo').trim() || 'Tự tạo',
-                q: c.q.trim(),
-                a: safeStr(c.a),
+                topic: safeStr(c.topic, 'Tự tạo', 120).trim() || 'Tự tạo',
+                q: c.q.trim().slice(0, 1000),
+                a: safeStr(c.a, '', 3000),
                 custom: true
               }))
           : [];
@@ -276,12 +384,16 @@
             const cleaned = arr
               .filter(m => isObj(m) && typeof m.text === 'string' && m.text.trim().length > 0)
               .slice(-20)
-              .map(m => ({
-                role: m.role === 'model' ? 'model' : 'user',
-                text: m.text.slice(0, 8000),
-                mode: safeStr(m.mode).slice(0, 120),
-                ts: safeNonNeg(m.ts, 0)
-              }));
+              .map(m => {
+                const entry = {
+                  role: m.role === 'model' ? 'model' : 'user',
+                  text: m.text.slice(0, 8000),
+                  mode: safeStr(m.mode).slice(0, 120),
+                  ts: safeNonNeg(m.ts, 0)
+                };
+                if (m.offline === true) entry.offline = true;
+                return entry;
+              });
             if (cleaned.length > 0) merged.aiSessions[sKey] = cleaned;
           });
         }
@@ -339,608 +451,97 @@
           ? cleanHeritageData(parsed.heritageDraft, base.heritageDraft.target)
           : base.heritageDraft;
 
-        return merged;
-      },
-
-      captureBaseData() {
-        if (this._baseDataCaptured || typeof DATA === 'undefined') return;
-        this._baseConcepts = DATA.CONCEPTS.slice();
-        this._baseLabScenarios = DATA.LAB_SCENARIOS.slice();
-        this._baseRecallDeck = DATA.RECALL_DECK.slice();
-        this._baseDataCaptured = true;
-      },
-
-      applyContentPacks() {
-        if (typeof DATA === 'undefined') return;
-        this.captureBaseData();
-        const packs = (this.state && Array.isArray(this.state.contentPacks)) ? this.state.contentPacks : [];
-        const baseCIds = new Set(this._baseConcepts.map(x => x.id));
-        const baseSIds = new Set(this._baseLabScenarios.map(x => x.id));
-        const baseRIds = new Set(this._baseRecallDeck.map(x => x.id));
-
-        const extraC = [], extraS = [], extraR = [];
-        packs.forEach(p => {
-          (p.concepts || []).forEach(c => { if (!baseCIds.has(c.id)) { baseCIds.add(c.id); extraC.push(c); } });
-          (p.labScenarios || []).forEach(sc => { if (!baseSIds.has(sc.id)) { baseSIds.add(sc.id); extraS.push(sc); } });
-          (p.recallCards || []).forEach(rc => { if (!baseRIds.has(rc.id)) { baseRIds.add(rc.id); extraR.push(rc); } });
-        });
-
-        DATA.CONCEPTS = this._baseConcepts.concat(extraC);
-        DATA.LAB_SCENARIOS = this._baseLabScenarios.concat(extraS);
-        DATA.RECALL_DECK = this._baseRecallDeck.concat(extraR);
-      },
-
-      installContentPack(rawText) {
-        const parsed = JSON.parse(rawText);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Gói nội dung JSON không hợp lệ.');
-        if (typeof parsed.name !== 'string' || !parsed.name.trim()) throw new Error('Thiếu tên gói nội dung ("name").');
-        const temp = this.normalize({ contentPacks: [parsed] });
-        if (!temp.contentPacks.length) throw new Error('Không thể chuẩn hóa gói nội dung.');
-        const pack = temp.contentPacks[0];
-        if (!pack.concepts.length && !pack.labScenarios.length && !pack.recallCards.length) {
-          throw new Error('Gói nội dung phải có ít nhất 1 khái niệm, tình huống Lab hoặc thẻ ôn tập.');
-        }
-        if (!this.state) this.load();
-        const existingIdx = this.state.contentPacks.findIndex(p => p.id === pack.id);
-        if (existingIdx >= 0) this.state.contentPacks[existingIdx] = pack;
-        else this.state.contentPacks.unshift(pack);
-        this.applyContentPacks();
-        this.save();
-        return pack;
-      },
-
-      removeContentPack(packId) {
-        if (!this.state) return;
-        this.state.contentPacks = (this.state.contentPacks || []).filter(p => p.id !== packId);
-        this.applyContentPacks();
-        this.save();
-      },
-
-      sampleContentPackJSON() {
-        return JSON.stringify({
-          id: 'pack_sample_custom',
-          name: 'Gói mẫu: Tư duy Hệ thống Cơ bản',
-          author: 'Người tự học LOGOS',
-          concepts: [
-            {
-              id: 'feedback_loop_sample',
-              cat: 'Khoa học',
-              vi: 'Vòng phản hồi (Feedback Loop)',
-              en: 'Reinforcing & Balancing Feedback Loop',
-              origin: 'Giải thích vì sao một tác động nhỏ trong hệ thống phức tạp có thể khuếch đại hoặc tự cân bằng theo thời gian.',
-              mech: 'Đầu ra của hệ thống quay ngược trở lại làm đầu vào cho chu kỳ tiếp theo.',
-              confused: 'Nhân quả tuyến tính một chiều (A → B không có phản hồi ngược).',
-              links: ['goodhart_law', 'causation_correlation']
+        const validChChoices = new Set(['', 'valid_check', 'invalid']);
+        merged.challengeProgress = {};
+        if (isObj(parsed.challengeProgress)) {
+          Object.entries(parsed.challengeProgress).slice(0, maxItems).forEach(([k, v]) => {
+            if (!isSafeKey(k) || !/^[a-zA-Z0-9_-]{1,64}$/.test(k) || !isObj(v)) return;
+            const cleanAssign = {};
+            if (isObj(v.counterAssignment)) {
+              Object.entries(v.counterAssignment).slice(0, 6).forEach(([vk, vv]) => {
+                if (/^[A-Z]$/.test(vk)) cleanAssign[vk] = !!vv;
+              });
             }
-          ],
-          labScenarios: [],
-          recallCards: [
-            {
-              id: 'rc_sample_fb',
-              topic: 'Gói mẫu · Hệ thống',
-              q: 'Phân biệt vòng phản hồi khuếch đại (Reinforcing) và vòng phản hồi cân bằng (Balancing).',
-              a: 'Khuếch đại đẩy xu hướng tăng/giảm mạnh hơn (lãi kép, buồng vang); cân bằng kéo hệ thống về ngưỡng mục tiêu (bộ điều nhiệt).'
-            }
-          ]
-        }, null, 2);
-      },
-
-      idbPut(key, val) {
-        if (typeof indexedDB === 'undefined') return Promise.resolve(false);
-        return new Promise((resolve) => {
-          try {
-            const req = indexedDB.open(this.IDB_NAME, 1);
-            req.onupgradeneeded = () => {
-              const db = req.result;
-              if (!db.objectStoreNames.contains(this.IDB_STORE)) db.createObjectStore(this.IDB_STORE);
+            merged.challengeProgress[k] = {
+              choice: safeEnum(v.choice, validChChoices, ''),
+              note: safeStr(v.note, '', 2000),
+              revealed: !!v.revealed,
+              matched: !!v.matched,
+              selfVerifiedCounter: !!v.selfVerifiedCounter,
+              engineVerifiedCounter: !!v.engineVerifiedCounter,
+              counterAssignment: cleanAssign,
+              updatedAt: safeNonNeg(v.updatedAt, 0)
             };
-            req.onsuccess = () => {
-              try {
-                const db = req.result;
-                const tx = db.transaction(this.IDB_STORE, 'readwrite');
-                tx.objectStore(this.IDB_STORE).put(val, key);
-                tx.oncomplete = () => { db.close(); resolve(true); };
-                tx.onerror = () => { db.close(); resolve(false); };
-              } catch (e) { resolve(false); }
+          });
+        }
+
+        merged.calibrationAnswers = {};
+        if (isObj(parsed.calibrationAnswers)) {
+          const validCalConfs = new Set([50, 60, 70, 80, 90, 99]);
+          Object.entries(parsed.calibrationAnswers).slice(0, 100).forEach(([k, v]) => {
+            if (!isSafeKey(k) || !/^[a-zA-Z0-9_-]{1,64}$/.test(k) || !isObj(v)) return;
+            const rawConf = Math.round(Number(v.conf));
+            const conf = validCalConfs.has(rawConf) ? rawConf : safeConf(v.conf, 70);
+            const ans = !!v.answer;
+            const correct = !!v.correct;
+            const p = Math.max(0.5, Math.min(0.99, conf / 100));
+            const y = correct ? 1 : 0;
+            const brier = Math.round(((p - y) ** 2) * 10000) / 10000;
+            merged.calibrationAnswers[k] = {
+              answer: ans,
+              conf,
+              correct,
+              brier,
+              ts: safeNonNeg(v.ts, 0)
             };
-            req.onerror = () => resolve(false);
-          } catch (e) { resolve(false); }
-        });
-      },
+          });
+        }
 
-      idbGet(key) {
-        if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-        return new Promise((resolve) => {
-          try {
-            const req = indexedDB.open(this.IDB_NAME, 1);
-            req.onupgradeneeded = () => {
-              const db = req.result;
-              if (!db.objectStoreNames.contains(this.IDB_STORE)) db.createObjectStore(this.IDB_STORE);
+        merged.lessonRubrics = {};
+        if (isObj(parsed.lessonRubrics)) {
+          Object.entries(parsed.lessonRubrics).forEach(([k, v]) => {
+            if (!hasOwnKey(DATA.LESSONS, k) || !isObj(v)) return;
+            merged.lessonRubrics[k] = {
+              factInfer: !!v.factInfer,
+              assumption: !!v.assumption,
+              falsifier: !!v.falsifier,
+              updatedAt: safeNonNeg(v.updatedAt, 0)
             };
-            req.onsuccess = () => {
-              try {
-                const db = req.result;
-                const tx = db.transaction(this.IDB_STORE, 'readonly');
-                const getReq = tx.objectStore(this.IDB_STORE).get(key);
-                getReq.onsuccess = () => { db.close(); resolve(getReq.result ?? null); };
-                getReq.onerror = () => { db.close(); resolve(null); };
-              } catch (e) { resolve(null); }
-            };
-            req.onerror = () => resolve(null);
-          } catch (e) { resolve(null); }
-        });
-      },
-
-      clearIDB() {
-        if (typeof indexedDB === 'undefined') return Promise.resolve(false);
-        return new Promise((resolve) => {
-          try {
-            const req = indexedDB.deleteDatabase(this.IDB_NAME);
-            req.onsuccess = () => resolve(true);
-            req.onerror = () => resolve(false);
-            req.onblocked = () => resolve(false);
-          } catch (e) { resolve(false); }
-        });
-      },
-
-      async hydrateFromIDB() {
-        const saved = await this.idbGet('state');
-        if (saved && typeof saved === 'object') {
-          const rawLocal = (() => { try { return localStorage.getItem(this.KEY); } catch (e) { return null; } })();
-          const idbTs = Number(saved._savedAt || 0);
-          const localTs = Number((this.state && this.state._savedAt) || 0);
-          if (!rawLocal || idbTs > localTs) {
-            this.state = this.normalize(saved);
-            this.applyContentPacks();
-            return true;
-          }
-        }
-        return false;
-      },
-
-      getCrypto() {
-        if (typeof crypto !== 'undefined' && crypto.subtle) return crypto;
-        return null;
-      },
-
-      toBase64(bytes) {
-        let bin = '';
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return btoa(bin);
-      },
-
-      fromBase64(b64) {
-        const bin = atob(b64);
-        const out = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-        return out;
-      },
-
-      async deriveAesKey(passphrase, salt, iterations) {
-        const c = this.getCrypto();
-        if (!c) throw new Error('Trình duyệt không hỗ trợ Web Crypto API (cần HTTPS hoặc localhost).');
-        const enc = new TextEncoder();
-        const keyMat = await c.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
-        return c.subtle.deriveKey(
-          { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
-          keyMat,
-          { name: 'AES-GCM', length: 256 },
-          false,
-          ['encrypt', 'decrypt']
-        );
-      },
-
-      buildBackupAad(version, alg, kdf, iterations) {
-        return new TextEncoder().encode(`logos:v${version}:${alg}:${kdf}:${iterations}`);
-      },
-
-      async encryptBackup(passphrase) {
-        const pass = String(passphrase || '');
-        if (pass.length < 8) throw new Error('Mật khẩu mã hóa cần ít nhất 8 ký tự.');
-        const c = this.getCrypto();
-        if (!c) throw new Error('Trình duyệt không hỗ trợ Web Crypto API.');
-        if (typeof UI !== 'undefined' && UI.flushActiveInputs) UI.flushActiveInputs();
-        const salt = c.getRandomValues(new Uint8Array(16));
-        const iv = c.getRandomValues(new Uint8Array(12));
-        const version = 4;
-        const alg = 'AES-GCM';
-        const kdf = 'PBKDF2-SHA256';
-        const iterations = 600000;
-        const key = await this.deriveAesKey(pass, salt, iterations);
-        const plain = new TextEncoder().encode(JSON.stringify(this.state));
-        const additionalData = this.buildBackupAad(version, alg, kdf, iterations);
-        const cipherBuf = await c.subtle.encrypt({ name: alg, iv, additionalData }, key, plain);
-        return JSON.stringify({
-          logosEncrypted: true,
-          version,
-          alg,
-          kdf,
-          iterations,
-          salt: this.toBase64(salt),
-          iv: this.toBase64(iv),
-          ciphertext: this.toBase64(new Uint8Array(cipherBuf))
-        }, null, 2);
-      },
-
-      async decryptBackup(rawText, passphrase) {
-        const env = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
-        if (!env || !env.logosEncrypted || !env.salt || !env.iv || !env.ciphertext) {
-          throw new Error('Tệp sao lưu mã hóa không đúng định dạng.');
-        }
-        const c = this.getCrypto();
-        if (!c) throw new Error('Trình duyệt không hỗ trợ Web Crypto API.');
-        const salt = this.fromBase64(env.salt);
-        const iv = this.fromBase64(env.iv);
-        const cipher = this.fromBase64(env.ciphertext);
-        const version = Number(env.version) || 3;
-        const alg = String(env.alg || 'AES-GCM');
-        const kdf = String(env.kdf || 'PBKDF2-SHA256');
-        const iterations = Math.min(2000000, Math.max(1000, Math.round(Number(env.iterations) || 100000)));
-        const key = await this.deriveAesKey(String(passphrase || ''), salt, iterations);
-        const decParams = version >= 4
-          ? { name: 'AES-GCM', iv, additionalData: this.buildBackupAad(version, alg, kdf, iterations) }
-          : { name: 'AES-GCM', iv };
-        let plainBuf;
-        try {
-          plainBuf = await c.subtle.decrypt(decParams, key, cipher);
-        } catch (e) {
-          throw new Error('Sai mật khẩu hoặc tệp sao lưu đã bị hỏng / chỉnh sửa.');
-        }
-        const decoded = new TextDecoder().decode(plainBuf);
-        const parsed = JSON.parse(decoded);
-        this.state = this.normalize(parsed);
-        this.applyContentPacks();
-        this.save();
-        return this.state;
-      },
-
-      load() {
-        this.captureBaseData();
-        try {
-          const raw = localStorage.getItem(this.KEY);
-          if (!raw) { this.state = this.defaults(); this.applyContentPacks(); return; }
-          this.state = this.normalize(JSON.parse(raw));
-        } catch (e) {
-          this.state = this.defaults();
-        }
-        this.applyContentPacks();
-      },
-
-      save() {
-        if (this.state && typeof this.state === 'object') {
-          this.state._savedAt = Date.now();
-        }
-        try {
-          localStorage.setItem(this.KEY, JSON.stringify(this.state));
-        } catch (e) {
-          if (typeof UI !== 'undefined' && UI.toast) UI.toast('localStorage đầy — đang lưu dự phòng sang IndexedDB. Hãy xuất sao lưu JSON.');
-        }
-        this.idbPut('state', this.state);
-      },
-
-      exportJSON() {
-        try {
-          if (typeof UI !== 'undefined' && UI.flushActiveInputs) UI.flushActiveInputs();
-          const blob = new Blob([JSON.stringify(this.state, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `logos-v3.6.0-backup-${this.localDateKey()}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          UI.toast('Đã xuất tệp sao lưu JSON (không bao gồm khóa API cá nhân).');
-        } catch (e) {
-          UI.toast('Lỗi khi xuất tệp sao lưu.');
-        }
-      },
-
-      exportMarkdown() {
-        try {
-          if (typeof UI !== 'undefined' && UI.flushActiveInputs) UI.flushActiveInputs();
-          const st = this.state;
-          const today = this.localDateKey();
-          const lines = [
-            '# SỔ TAY TỰ HỌC & TƯ DUY — LOGOS',
-            `Ngày xuất: ${today} · Tiến trình bài học: ${st.completed.length}/${DATA.LESSON_ORDER.length}`,
-            '',
-            '---',
-            ''
-          ];
-
-          lines.push('## 1. Nhật ký Hiệu chỉnh Niềm tin');
-          if (!st.journal.length) lines.push('_Chưa có bản ghi._\n');
-          st.journal.forEach(j => {
-            lines.push(`### ${j.topic} (${j.date})`);
-            lines.push(`- **Trước (${j.beforeConf}%):** ${j.before}`);
-            lines.push(`- **Sau (${j.afterConf}%):** ${j.after}`);
-            if (j.evidence) lines.push(`- **Dữ kiện / Lập luận mới:** ${j.evidence}`);
-            if (j.falsifier) lines.push(`- **Điều kiện đổi ý:** ${j.falsifier}`);
-            lines.push('');
           });
+        }
 
-          lines.push('## 2. Suy ngẫm (Tuyên ngôn & Trích dẫn)');
-          if (!st.reflections.length) lines.push('_Chưa có bản ghi._\n');
-          st.reflections.forEach(r => {
-            lines.push(`### ${r.question} (${r.date})`);
-            lines.push(r.answer);
-            lines.push('');
-          });
-
-          lines.push('## 3. Hồ sơ Phản biện (Bài học, Di sản & AI)');
-          if (!st.critiques.length) lines.push('_Chưa có bản ghi._\n');
-          st.critiques.forEach(c => {
-            lines.push(`### ${c.target} [${c.type}] (${c.date})`);
-            lines.push(c.body);
-            lines.push('');
-          });
-
-          lines.push('## 4. Bài tập 9 bước Di sản Tư tưởng');
-          if (!st.heritageWorks.length) lines.push('_Chưa có bản ghi._\n');
-          st.heritageWorks.forEach(w => {
-            const d = w.data || {};
-            lines.push(`### ${d.target || 'Đối tượng'} (${w.date})`);
-            if (d.s1) lines.push(`1. **Diễn giải:** ${d.s1}`);
-            if (d.s2) lines.push(`2. **Vấn đề gốc:** ${d.s2}`);
-            if (d.s3) lines.push(`3. **Đóng góp:** ${d.s3}`);
-            if (d.s4) lines.push(`4. **Giới hạn:** ${d.s4}`);
-            if (d.s5) lines.push(`5. **Steelman:** ${d.s5}`);
-            if (d.s6) lines.push(`6. **Phản biện:** ${d.s6}`);
-            if (d.s7) lines.push(`7. **So sánh:** ${d.s7}`);
-            if (d.s8) lines.push(`8. **Đánh giá độc lập:** ${d.s8}`);
-            if (d.s9) lines.push(`9. **Điều kiện đổi ý:** ${d.s9}`);
-            lines.push('');
-          });
-
-          lines.push('## 5. Phân tích Tình huống Cá nhân (Thinking Lab)');
-          if (!st.customLabCases.length) lines.push('_Chưa có bản ghi._\n');
-          st.customLabCases.forEach(c => {
-            lines.push(`### ${c.title} — Chắc chắn ${c.conf}% (${c.date})`);
-            if (c.claim) lines.push(`- **Claim:** ${c.claim}`);
-            if (c.grounds) lines.push(`- **Grounds:** ${c.grounds}`);
-            if (c.warrant) lines.push(`- **Warrant ẩn:** ${c.warrant}`);
-            if (c.rebuttal) lines.push(`- **Ngoại lệ:** ${c.rebuttal}`);
-            if (c.sources) lines.push(`- **Đọc ngang (SIFT):** ${c.sources}`);
-            if (c.steelman) lines.push(`- **Steelman đối lập:** ${c.steelman}`);
-            if (c.falsifier) lines.push(`- **Điều kiện đổi ý:** ${c.falsifier}`);
-            lines.push('');
-          });
-
-          lines.push('## 6. Hồ sơ Tiền tử thi (Pre-mortem)');
-          if (!st.premortems.length) lines.push('_Chưa có bản ghi._\n');
-          st.premortems.forEach(p => {
-            lines.push(`### ${p.title} — Tự tin ${p.conf}% (${p.date})`);
-            if (p.baseRate) lines.push(`- **Tỷ lệ nền tham chiếu:** ${p.baseRate}`);
-            [1, 2, 3].forEach(n => {
-              if (p['f' + n]) lines.push(`- **Nguyên nhân #${n} (${p['s' + n]}):** ${p['f' + n]}${p['m' + n] ? ` → Phòng ngừa: ${p['m' + n]}` : ''}`);
+        const validCompIds = new Set(Array.isArray(DATA.COMPETENCIES) ? DATA.COMPETENCIES.map(c => c.id) : [
+          'c1_premises', 'c2_fact_infer', 'c3_falsifier', 'c4_assumptions', 'c5_transfer', 'c6_calibration'
+        ]);
+        const validSrcTypes = new Set(['lesson', 'logic_challenge', 'lab_scenario', 'custom_lab', 'premortem', 'heritage', 'journal', 'calibration']);
+        const validVerifyBy = new Set(['structural', 'rubric_selfcheck', 'engine']);
+        const seenEv = new Set();
+        merged.competencyEvidence = [];
+        if (Array.isArray(parsed.competencyEvidence)) {
+          parsed.competencyEvidence.filter(isObj).forEach((ev, idx) => {
+            if (merged.competencyEvidence.length >= maxItems) return;
+            if (!validCompIds.has(ev.competencyId) || !validSrcTypes.has(ev.sourceType)) return;
+            const sKey = typeof ev.sourceKey === 'string' ? ev.sourceKey.trim().slice(0, 96) : '';
+            if (!sKey || !/^[a-zA-Z0-9_:-]{1,96}$/.test(sKey)) return;
+            const dedup = `${ev.competencyId}|${sKey}`;
+            if (seenEv.has(dedup)) return;
+            const rawScore = Math.round(Number(ev.rubricScore));
+            if (!Number.isInteger(rawScore) || rawScore < 1 || rawScore > 3) return;
+            seenEv.add(dedup);
+            merged.competencyEvidence.push({
+              id: safeId(ev.id, 'ev', idx),
+              competencyId: ev.competencyId,
+              sourceType: ev.sourceType,
+              sourceKey: sKey,
+              rubricScore: rawScore,
+              summary: safeStr(ev.summary, '', 240),
+              date: safeDate(ev.date),
+              verifiedBy: safeEnum(ev.verifiedBy, validVerifyBy, 'structural')
             });
-            if (p.upside) lines.push(`- **Nếu đúng:** ${p.upside}`);
-            if (p.maxLoss) lines.push(`- **Rủi ro tối đa nếu sai:** ${p.maxLoss}`);
-            if (p.killRule) lines.push(`- **Ngưỡng cắt lỗ:** ${p.killRule}`);
-            lines.push('');
           });
-
-          lines.push('## 7. Ghi chú riêng trong các Bài học');
-          const notes = Object.entries(st.lessonInputs).filter(([, v]) => v && (v.note || v.postText || v.initText));
-          if (!notes.length) lines.push('_Chưa có ghi chú bài học._\n');
-          notes.forEach(([lid, v]) => {
-            const title = hasOwnKey(DATA.LESSONS, lid) ? DATA.LESSONS[lid].title : lid;
-            lines.push(`### ${lid}: ${title}`);
-            if (v.initText) lines.push(`- **Suy nghĩ ban đầu (${v.initConf}%):** ${v.initText}`);
-            if (v.postText) lines.push(`- **Bài tập vận dụng (${v.postConf}%):** ${v.postText}`);
-            if (v.note) lines.push(`- **Ghi chú riêng:** ${v.note}`);
-            lines.push('');
-          });
-
-          lines.push('## 8. Thẻ Ôn tập Chủ động Tự tạo (Custom Active Recall)');
-          if (!st.customRecallCards.length) lines.push('_Chưa có thẻ tự tạo._\n');
-          st.customRecallCards.forEach(c => {
-            lines.push(`### [${c.topic || 'Tự tạo'}] ${c.q}`);
-            lines.push(`- **Điểm cốt lõi / Gợi ý tự kiểm tra:** ${c.a}`);
-            lines.push('');
-          });
-
-          const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `logos-so-tay-tu-hoc-${today}.md`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          UI.toast('Đã xuất Sổ tay Học tập (.md).');
-        } catch (e) {
-          UI.toast('Lỗi khi xuất tệp Markdown.');
-        }
-      },
-
-      buildAnkiTSV() {
-        const cleanField = (str) => String(str || '')
-          .replace(/\t/g, ' ')
-          .replace(/\r?\n+/g, ' / ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        const makeTag = (topic, isCustom) => {
-          const base = String(topic || 'LOGOS')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[đĐ]/g, 'd')
-            .replace(/[^a-zA-Z0-9]+/g, '_')
-            .replace(/^_+|_+$/g, '')
-            .slice(0, 40) || 'LOGOS';
-          return isCustom ? `LOGOS LOGOS_Custom ${base}` : `LOGOS ${base}`;
-        };
-        const header = [
-          '#separator:tab',
-          '#html:false',
-          '#tags column:3'
-        ];
-        const rows = this.allRecallCards().map(c => {
-          const front = cleanField(c.q);
-          const back = cleanField(c.a);
-          const tags = makeTag(c.topic, !!c.custom);
-          return `${front}\t${back}\t${tags}`;
-        });
-        return header.concat(rows).join('\n') + '\n';
-      },
-
-      exportAnkiTSV() {
-        try {
-          if (typeof UI !== 'undefined' && UI.flushActiveInputs) UI.flushActiveInputs();
-          const tsv = '\uFEFF' + this.buildAnkiTSV();
-          const today = this.localDateKey();
-          const blob = new Blob([tsv], { type: 'text/tab-separated-values;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `logos-anki-cards-${today}.tsv`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          UI.toast(`Đã xuất ${this.allRecallCards().length} thẻ ôn tập chuẩn Anki (.tsv).`);
-        } catch (e) {
-          UI.toast('Lỗi khi xuất tệp Anki.');
-        }
-      },
-
-      importJSON(rawText) {
-        const parsed = JSON.parse(rawText);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid JSON');
-        if (parsed.logosEncrypted) throw new Error('ENCRYPTED_BACKUP');
-        this.state = this.normalize(parsed);
-        this.applyContentPacks();
-        this.save();
-      },
-
-      reset() {
-        this.state = this.defaults();
-        this.applyContentPacks();
-        this.save();
-      },
-
-      allRecallCards() {
-        const custom = (this.state && Array.isArray(this.state.customRecallCards)) ? this.state.customRecallCards : [];
-        return custom.concat(DATA.RECALL_DECK);
-      },
-
-      dueRecallCount() {
-        const now = Date.now();
-        return this.allRecallCards().filter(c => {
-          const r = this.state.recallState[c.id];
-          return !r || !r.nextReview || r.nextReview <= now;
-        }).length;
-      },
-
-      uid(prefix) {
-        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      },
-
-      localDateKey(ts) {
-        const d = ts ? new Date(ts) : new Date();
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      },
-
-      calcRecallIntervals(cardId) {
-        const st = (this.state && this.state.recallState && this.state.recallState[cardId]) || {};
-        const streak = Number(st.streak || 0);
-        const prevDays = Math.max(1, Number(st.days || 1));
-        const ease = Number.isFinite(Number(st.ease)) ? Math.max(1.3, Math.min(3.2, Number(st.ease))) : 2.5;
-
-        const goodDays = streak === 0
-          ? 3
-          : streak === 1
-            ? 6
-            : Math.min(180, Math.max(prevDays + 1, Math.round(prevDays * ease)));
-
-        const easyDays = streak === 0
-          ? 7
-          : streak === 1
-            ? 14
-            : Math.min(365, Math.max(goodDays + 3, Math.round(prevDays * (ease + 0.35))));
-
-        return {
-          hard: 1,
-          good: goodDays,
-          easy: easyDays
-        };
-      },
-
-      rateRecallCard(cardId, grade) {
-        if (!this.state) this.load();
-        const prev = (this.state.recallState && this.state.recallState[cardId]) || {};
-        const prevStreak = Number(prev.streak || 0);
-        const prevReviews = Number(prev.reviews || 0);
-        const prevEase = Number.isFinite(Number(prev.ease)) ? Math.max(1.3, Math.min(3.2, Number(prev.ease))) : 2.5;
-        const prevStab = Number.isFinite(Number(prev.stability)) ? Math.max(1, Number(prev.stability)) : Math.max(1, Number(prev.days || 1));
-        const prevLapses = Number(prev.lapses || 0);
-        const intervals = this.calcRecallIntervals(cardId);
-        const now = Date.now();
-
-        let days = 1;
-        let streak = 0;
-        let ease = prevEase;
-        let stability = prevStab;
-        let lapses = prevLapses;
-
-        if (grade === 'hard') {
-          days = intervals.hard;
-          streak = 0;
-          ease = Math.max(1.3, Math.round((prevEase - 0.2) * 100) / 100);
-          stability = Math.max(1, Math.round(prevStab * 0.5 * 10) / 10);
-          if (prevReviews > 0) lapses = prevLapses + 1;
-        } else if (grade === 'good') {
-          days = intervals.good;
-          streak = prevStreak + 1;
-          ease = Math.min(3.2, Math.round((prevEase + 0.02) * 100) / 100);
-          stability = days;
-        } else {
-          days = intervals.easy;
-          streak = prevStreak + 2;
-          ease = Math.min(3.2, Math.round((prevEase + 0.15) * 100) / 100);
-          stability = days;
         }
 
-        this.state.recallState[cardId] = {
-          days,
-          streak,
-          reviews: prevReviews + 1,
-          nextReview: now + days * 86400000,
-          ease,
-          stability,
-          lapses,
-          lastReview: now
-        };
-
-        if (!this.state.reviewLog || typeof this.state.reviewLog !== 'object') this.state.reviewLog = {};
-        const todayKey = this.localDateKey(now);
-        this.state.reviewLog[todayKey] = (this.state.reviewLog[todayKey] || 0) + 1;
-
-        this.save();
-        return this.state.recallState[cardId];
-      },
-
-      getReviewStreak() {
-        const log = (this.state && this.state.reviewLog) || {};
-        let streak = 0;
-        const d = new Date();
-        // If today has 0 reviews yet, allow counting streak up through yesterday
-        const todayKey = this.localDateKey(d.getTime());
-        if (!log[todayKey]) d.setDate(d.getDate() - 1);
-        for (let i = 0; i < 365; i++) {
-          const k = this.localDateKey(d.getTime());
-          if (log[k] && log[k] > 0) {
-            streak++;
-            d.setDate(d.getDate() - 1);
-          } else {
-            break;
-          }
-        }
-        return streak;
+        this.syncCompetencyEvidence(merged);
+        return merged;
       }
     };

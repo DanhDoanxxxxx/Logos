@@ -1,0 +1,26 @@
+{
+  "name": "logos-critical-thinking",
+  "version": "4.0.0",
+  "description": "LOGOS — Nền tảng tự học tư duy phản biện, logic hình thức, di sản tư tưởng và ôn tập chủ động ngoại tuyến (Zero-build Local-first PWA).",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node tests/run-tests.js",
+    "verify": "node scripts/verify-release.mjs",
+    "lint": "eslint js/core js/ui sw.js scripts tests/run-tests.js tests/e2e-browser.spec.mjs",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check \"js/core/*.js\" \"js/ui/*.js\" \"css/*.css\" \"sw.js\" \"scripts/*.mjs\"",
+    "dev": "npx serve -l 4173 .",
+    "test:e2e": "npx playwright test tests/e2e-browser.spec.mjs",
+    "ci": "npm run verify && npm test && npm run lint && npm run typecheck"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.49.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}

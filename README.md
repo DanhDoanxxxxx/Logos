@@ -1,8 +1,88 @@
-# LOGOS v3.6.0 — Bảo mật Plugin JSON, Mã hóa AES-GCM v4, Onboarding Thích ứng & Học thuật Mở rộng
+# LOGOS v4.0.0 — Kiểm định Năng lực Bằng Máy, Brier Score SVG, Sơ đồ Toulmin & Kiến trúc Tối ưu
 
-Phiên bản nâng cấp hoàn chỉnh theo quy trình nhiều giai đoạn (từ v3.0 → **v3.6.0**), giữ nguyên **100% tương thích dữ liệu cũ (`logos_v12_state`, `schemaVersion: 2`)** và **chạy trực tiếp bằng cách nhấp đúp mở `index.html`** không cần máy chủ hay công cụ đóng gói.
+Phiên bản nâng cấp toàn diện **v4.0.0** (`schemaVersion: 4`, tương thích ngược **100% dữ liệu cũ `logos_v12_state` v0/v1/v2/v3 → v4**), giữ nguyên triết lý **Zero-build Local-first PWA** (chạy trực tiếp bằng cách nhấp đúp mở `index.html` hoặc trên GitHub Pages subpath `https://<username>.github.io/<repo>/`).
 
-> Lưu ý khi mở bằng `file://`: ứng dụng chạy bình thường, nhưng **Service Worker/PWA ngoại tuyến không hoạt động** và Web Crypto (mã hóa sao lưu) có thể không khả dụng tùy trình duyệt. Để dùng đầy đủ, hãy phục vụ qua `http://localhost` hoặc HTTPS.
+> **Minh bạch chi phí & ngoại tuyến:** LOGOS hoàn toàn miễn phí và chạy ngoại tuyến đầy đủ với 14 bài học, Xưởng Logic (gồm Máy kiểm định Phản ví dụ tự động), Thinking Lab (30 tình huống, Sơ đồ Toulmin SVG, Bayes 100 chấm, Pre-mortem, Hiệu chỉnh Brier Score 15 câu), Di sản Tư tưởng, Thư viện 94 khái niệm và 88 thẻ Active Recall. Nếu bạn chủ động bật **Gia sư AI bên thứ ba**, chi phí, hạn mức và chính sách xử lý dữ liệu phụ thuộc vào nhà cung cấp API đó; bạn cũng có thể dùng **Ollama chạy cục bộ** (`localhost`) mà không gửi dữ liệu lên Internet.
+>
+> **Lưu ý khi mở bằng `file://`:** ứng dụng chạy bình thường, nhưng **Service Worker/PWA ngoại tuyến không hoạt động** và Web Crypto (mã hóa sao lưu AES-GCM) có thể bị trình duyệt tắt. Để dùng đủ PWA + Web Crypto, hãy phục vụ qua `http://localhost` hoặc HTTPS.
+
+Xem lịch sử thay đổi đầy đủ tại [CHANGELOG.md](CHANGELOG.md) và các báo cáo kiểm toán chi tiết trong thư mục [`docs/audits/`](docs/audits/).
+
+## Thay đổi nổi bật trong v4.0.0 (Vá P0 + Nâng cấp Kiến trúc & Công cụ Kiểm định Bằng Máy)
+- **Đánh giá Năng lực Khách quan Bằng Máy (`verifiedBy: 'engine'` · `schemaVersion: 3 → 4`):**
+  - **Máy Kiểm định Phản ví dụ Tương tác (`js/core/logic-engine.js`, `js/ui/view-logic.js`):** Trong Xưởng Logic → Thử thách, người học trực tiếp gán chân trị Đúng/Sai cho các mệnh đề (`P, Q`) và chạy `LOGIC.verifyCounterexample()` kiểm định toán học 100%, tự động ghi nhận bằng chứng **NL3 (Mức 3, `verifiedBy: 'engine'`)** khi dựng đúng phản ví dụ.
+  - **Phòng luyện Hiệu chỉnh Định lượng & Brier Score (`js/data/logic-lab.js`, `js/ui/view-lab.js`, `js/core/store.js`):** Thêm Tab **E. Hiệu chỉnh (Brier)** với 15 câu hỏi đã kiểm chứng, tính **Brier Score**, **Chênh lệch Quá tự tin (Overconfidence Gap)**, vẽ **Đường cong Calibration Curve SVG** (0 inline style) và ghi nhận bằng chứng máy cho **NL6** sau mỗi đợt 5 câu.
+  - **Sơ đồ Lập luận Toulmin SVG & Trình dựng Gói Nội dung Không cần JSON (`js/ui/view-lab.js`, `js/ui/views-review.js`):** Vẽ trực quan 5 mắt xích `Grounds → Warrant → Claim ← Rebuttal / Falsifier` bằng SVG trong Tab Vấn đề Cá nhân, và thêm hộp thoại **+ Dựng gói mới** để tạo/cài/tải gói khái niệm & thẻ ôn tập không cần viết JSON tay.
+- **Vá triệt để các lỗi P0 & Chống lách từ Kiểm toán Độc lập:**
+  - **CI & Kiểm thử:** Đọc động phiên bản từ `package.json` trong `tests/run-tests.js` (vá 7 assertion cũ cứng `3.8.0`), bổ sung Pha 23, Nhóm 15 và kịch bản E2E v4.0.0.
+  - **Bảo mật API Key & CSP AI:** Ngăn rò khóa API cũ sang provider khác khi đổi nhà cung cấp/sang Ollama cục bộ (`view-lab.js`), thêm checkbox xóa riêng khóa API, và kiểm tra `isAllowedEndpoint()` ngay đầu `AI_TUTOR.callProvider()` trả `CSP_BLOCKED` tức thì (0 retry thừa). Cô lập stream preview theo từng tình huống Lab, tách phiên AI theo từng hồ sơ cá nhân và gửi kèm `draft.rebuttal`.
+  - **Liêm chính Đánh giá & KPI:** Khóa chẩn đoán ban đầu sau khi đã mở đáp án Thử thách Logic; chống bấm lưu trùng bằng dấu vân tay nội dung (`contentHash`) & `originKey`; lưu ngày thực `updatedAt` cho `labAudits`; loại hoàn toàn bản mẫu `j_seed` khỏi `pulse-bar` trang chủ và thống kê *Xu hướng hiệu chỉnh*.
+- **Hiệu năng, A11y & Độ phủ Học thuật 100%:**
+  - Dùng `defer` cho 15 `<script>` trong `index.html`, cache chỉ mục tìm kiếm toàn cục (`getSearchIndex()`), tối ưu `STORE.save({ light: true })` bỏ lượt quét kép dư thừa.
+  - Bảo toàn tiêu điểm bàn phím (Focus retention) khi tick Rubric bài học/Thử thách và giữ nguyên `<details data-acc-id="...">` đang mở khi re-render.
+  - Gắn `sourceLevel` cho **100% tài liệu tham khảo** (61/61 ở 14 bài học + 28/28 ở Di sản, thêm `FICTION` cho 14 case study giả định), nâng cấp `STORE.exportMarkdown()` xuất đủ 12 mục (gồm 6 Năng lực, Thử thách Logic, Lab Audits và Brier Score), hỗ trợ khối mã ` ``` ` và trích dẫn `>` an toàn XSS trong `renderSafeMd()`.
+
+## Thay đổi trong v3.8.1 (Hoàn thiện Sư phạm, Liêm chính Học thuật, Bảo mật & Minh bạch)
+- **Tách 3 Tầng Đánh giá Học tập & 6 Năng lực (`js/data/core.js`, `js/core/store.js`, `js/ui/shell.js`, `js/ui/views-learn.js`, `js/ui/view-logic.js`, `js/ui/view-lab.js`, `js/ui/views-review.js`):**
+  - Tách rạch ròi **Tầng 1 — Chỉ số hoạt động học tập (`/100`)** (thay nhãn cũ `"Đầu ra /100"`, chú thích rõ không phải điểm thành thạo), **Tầng 2 — Tiến độ học tập** và **Tầng 3 — 6 Năng lực Được Chứng Minh (NL1–NL6)** theo **Rubric 4 mức (0–3)** gắn trực tiếp vào Bài học Tab 5, Thử thách Logic, Thinking Lab và Nhật ký hiệu chỉnh.
+  - Quy tắc chống đánh giá giả: tối thiểu `>= 2` bằng chứng độc lập (`sourceKey` khác nhau) mới rời Mức 0; không vẽ biểu đồ năng lực khi chưa đủ dữ liệu; không tính thời gian xem, bấm hoàn thành bài trống, độ dài chữ, lượt Recall hay lượt chat AI làm bằng chứng; AI chỉ gợi mở theo Rubric công khai.
+  - Bổ sung migration không phá hủy `schemaVersion: 2 → 3` (`STORE.MIGRATIONS[2]`), bền hóa tiến độ 12 Thử thách Logic (`challengeProgress`) và sửa lỗi lệch nhãn thứ `T2/T4/T6` trên Heatmap 91 ngày.
+- **Liêm chính Học thuật & Chuẩn 7 Mức Nguồn gốc (`js/data/core.js`, `js/data/heritage.js`, `js/data/lessons.js`, `js/ui/views-learn.js`, `js/ui/view-heritage.js`):**
+  - Giữ gọn đúng **5 nhãn nhận thức bề mặt** (`DATA.BADGES`), bổ sung metadata **7 mức nguồn gốc** (`PRIMARY`, `SECONDARY`, `INTERPRETATION`, `PARAPHRASE`, `DISPUTED`, `UNVERIFIED`, `FICTION`) trong dữ liệu và chú thích kiểm chứng `<details>`.
+  - Kiểm chứng & cập nhật 8 trường hợp trọng tâm: Goethe (nguyên văn Đức công bố năm 1829 tách bạch bản diễn ý mở rộng `PARAPHRASE`), William James (bản in sớm nhất *Zion’s Herald* 7/11/1906, dẫn lời W. F. Oldham, gắn `UNVERIFIED` cho việc gán tên James), Diogenes (`UNVERIFIED`), *Paideia* (đặt đúng bối cảnh *polis* cổ đại), Socrates–Plato (*Apology 38a* + phân biệt Socrates lịch sử với học thuyết Plato + SEP `socrates`), Tống Nho (bổ sung Trương Tải, sắc thái lịch sử Trình Di vs Minh–Thanh, chương Alexander Woodside 1998 cho Lê Quý Đôn), Phật học (tách giáo lý giải thoát *Nikāya*/*Abhidhamma*/*Theravāda*–*Mahāyāna* khỏi tâm lý học hiện đại + SEP `buddha`/`abhidharma`), và sửa diễn đạt Bias Blind Spot ở Manifesto khớp West, Meserve & Stanovich (2012).
+- **Minh bạch Dữ liệu, Siết CSP `connect-src` & Vòng đời PWA Subpath (`index.html`, `sw.js`, `js/core/ai-tutor.js`, `js/ui/shell.js`, `js/ui/view-lab.js`, `js/ui/views-review.js`, `scripts/verify-release.mjs`):**
+  - Thêm hộp thoại **Minh bạch Dữ liệu & Bảo mật** ngay trong giao diện (lưu cục bộ, trường dữ liệu gửi sang AI bên thứ ba, giới hạn bảo mật khóa API trên trình duyệt, quyền xuất/xóa dữ liệu) cùng tài liệu [`docs/audits/PRIVACY_DATA_TRANSPARENCY.md`](docs/audits/PRIVACY_DATA_TRANSPARENCY.md).
+  - **Gỡ hoàn toàn wildcard `https://*`** khỏi CSP `connect-src` (chỉ cho phép tên miền AI chuẩn: Gemini, OpenAI, OpenRouter, Groq, Together, DeepSeek, Mistral, xAI + Google Fonts + `localhost/127.0.0.1`); ẩn raw API key khỏi HTML DOM (`value=""`); bổ sung `UI.safeExternalUrl()` chặn `javascript:`/`data:`/`http:`; bổ sung tùy chọn xóa kèm khóa API AI khi Đặt lại dữ liệu.
+  - Nâng cấp `sw.js` (`logos-v3.8.1-static` / `logos-v3.8.1-fonts`) khoanh vùng cache theo `self.registration.scope`, hỗ trợ `{ ignoreSearch: true }` cho điều hướng HTML trên subpath GitHub Pages và thông báo cập nhật không làm mất dữ liệu qua `controllerchange`.
+  - Bổ sung [CHANGELOG.md](CHANGELOG.md), [`docs/audits/RELEASE_CHECKLIST.md`](docs/audits/RELEASE_CHECKLIST.md) và siết chặt cổng `scripts/verify-release.mjs`.
+
+
+## Thay đổi trong v3.8.0 (nâng cấp đồ họa Editorial & trực quan hóa dữ liệu — 0 inline style)
+- **Hệ thống Thị giác & Typography Tỷ lệ (`css/styles.css`, `index.html`, `manifest.webmanifest`, `assets/icon*`):**
+  - Chuyển toàn bộ 18 lớp cỡ chữ rời rạc sang **thang chữ tỷ lệ theo `--base-fs`** (`calc(var(--base-fs) * ...)`), giúp nút **`A- / A / A+`** phóng to/thu nhỏ hài hòa toàn giao diện thay vì chỉ `.prose`; bổ sung `font-variant-numeric: tabular-nums` chống rung số khi kéo thanh trượt.
+  - Tinh chỉnh bảng màu giấy lưu trữ (`--bg: #FCFCFA`, `--panel: #F3F4F6`, `--accent: #26465E`, Dark `--bg: #111316` / `--panel: #191C21` / `--accent: #82B1D6`) đạt chuẩn WCAG AA `>= 4.5:1` trên 27/27 cặp màu; làm dịu đường kẻ dọc lồng nhau để giảm cảm giác rối vạch.
+  - Thiết kế lại biểu tượng thương hiệu **`Λ`** dạng vector hình học thuần túy ([assets/icon.svg](assets/icon.svg), `icon-192.png`, `icon-512.png`) nằm gọn trong vòng an toàn 72% `maskable`.
+- **Bộ Icon SVG nét đều 1.65px (`index.html`, `js/ui/shell.js`):** Thay toàn bộ ký tự Unicode dễ lệch font/nhảy emoji ở thanh điều hướng và thanh trên bằng hệ thống `UI.icon()` SVG nội tuyến siêu nhẹ.
+- **Nâng cấp toàn diện 4 Biểu đồ SVG (`js/ui/views-review.js`, `js/ui/view-lab.js`, `js/core/logic-engine.js`):**
+  - **Bản đồ Khái niệm SVG:** Chuyển 11 màu lòe loẹt sang bảng mực in khoáng vật trầm hài hòa, thêm vòng đồng tâm dẫn hướng (`<ellipse class="kg-guide">`) và thanh **Phóng to / Thu nhỏ / 100%** (`graphZoomIn` / `graphZoomOut` / `graphZoomReset`) tự canh tâm vào khái niệm đang chọn.
+  - **Mô phỏng Bayes:** Bổ sung **Lưới 100 chấm Tần suất Tự nhiên (Waffle Icon Array)** cập nhật tức thời theo thanh trượt để trực quan hóa ngay tỷ lệ dương tính thật vs báo nhầm.
+  - **Biểu đồ Venn Tam đoạn luận:** Bổ sung **nền gạch chéo vùng rỗng (`#venn-hatch` + `<clipPath>`/`<mask>`)** chuẩn sách logic kèm tên tập S/M/P thực tế.
+  - **Heatmap 91 ngày Active Recall:** Đổi sang thang xanh đá bảng đồng bộ `--accent`, thêm nhãn thứ (`T2/T4/T6`), nhãn tháng (`ThX`) và chú giải ô màu thật (`.hm-legend`).
+- **Nhịp đọc & Chống tường nút (`js/ui/views-learn.js`, `js/ui/view-heritage.js`, `js/ui/view-logic.js`, `js/ui/views-review.js`):** Thêm dải **3 trụ cột** ngay đầu trang Tư tưởng, chia **Lộ trình 14 Phân hệ** thành **4 chặng có bộ đếm hoàn thành**, và dùng `.chip-rail` cuộn ngang gọn trên mobile cho các dãy lọc nhiều mục.
+
+
+## Thay đổi trong v3.7.1 (bản vá tinh chỉnh sau kiểm toán chuyên sâu)
+- **Markdown an toàn & Hiển thị Lab (`js/ui/shell.js`, `js/ui/view-lab.js`, `css/styles.css`):** `renderSafeMd()` hỗ trợ tiêu đề `#`–`####` (`.md-h`) từ phản hồi AI và bảo vệ nội dung bên trong `` `code` `` không bị regex `*italic*` cắt đứt; vá lỗi hiển thị dấu sao thô `*phễu sàng lọc bước 1*` ở mục 3 góc nhìn cạnh tranh trong Thinking Lab.
+- **Gia sư AI Socratic (`js/core/ai-tutor.js`, `js/ui/view-lab.js`, `js/core/store.js`, `types/logos.d.ts`):**
+  - Bổ sung mức suy luận `xhigh` (Extra High) và mở rộng `supportsThinkingLevel()` cho cả dòng `gemini-3` và `gemini-4`; thêm timeout thích ứng `getRequestTimeoutMs()` (`45s` cho suy luận sâu `high`/`xhigh`, dòng `pro` hoặc Ollama cục bộ; giữ `20s` cho tác vụ thường).
+  - Nhận diện và giải thích rõ lý do dừng `finishReason` (`SAFETY`, `MAX_TOKENS`, `RECITATION`…) thay vì báo lỗi mạng chung.
+  - Gắn cờ `offline: true` cho phản hồi ngoại tuyến và dùng `sanitizeHistoryForApi()` lọc sạch các lượt fallback ngoại tuyến trước khi gửi lịch sử lên API thật.
+  - Bổ sung thanh trượt **Hiệu chỉnh độ chắc chắn sau đối thoại** và nút **Gửi sang Nhật ký Hiệu chỉnh →** ngay trong chế độ **Gia sư Socratic AI** (không cần chuyển ngược về tab Offline).
+- **Trạng thái rỗng Active Recall, `STORE` & Xuất tệp (`js/ui/views-review.js`, `js/core/store.js`, `js/ui/shell.js`):**
+  - Phân biệt rõ trạng thái rỗng theo bộ lọc chủ đề trong Ôn tập Chủ động (`resetRecallFilters()`) thay vì báo hoàn thành toàn bộ khi còn thẻ đến hạn ở chủ đề khác.
+  - Thực thi giới hạn 20 gói nội dung (`MAX_CONTENT_PACKS`) ngay trong `installContentPack()`; bọc `try/catch` cho giải mã Base64 và kiểm tra giới hạn 5 MB trong `decryptBackup()`.
+  - Hoãn `URL.revokeObjectURL()` 1 giây (`_revokeUrlSoon()`) để tránh Safari/iOS hủy tải tệp; bỏ UTF-8 BOM trước `#separator:tab` ở `exportAnkiTSV()` để tương thích tốt hơn với Anki; hỗ trợ `opts.sub` cho `navigate('library', { sub: 'graph' })`.
+- **Venn SVG, Service Worker, High Contrast & Kiểm thử (`js/core/logic-engine.js`, `sw.js`, `css/styles.css`, `tests/*`):**
+  - `renderVennSVG(evalRes, S, M, P)` hiển thị trực tiếp tên tập S/M/P người học nhập (đã escape an toàn) cùng `<title>` và `aria-label` chi tiết.
+  - Bọc `event.waitUntil()` đồng bộ cho cả nhánh cache same-origin trong `sw.js`; bổ sung khối `@media (forced-colors: active)` tường minh và dọn CSS thừa `.prog-track`/`.prog-fill`.
+  - Mở rộng `axe-core` E2E quét đủ 7 màn hình chính + Dark Mode, bổ sung Pha 18 trong `tests/run-tests.js` và Nhóm 10 trong `tests/browser-tests.html`.
+
+
+## Thay đổi trong v3.7.0 (chuẩn hóa kỹ thuật P0 + P1 + P2 cho quy mô dự án lớn)
+- **P0 — Độ tin cậy Dữ liệu & Concurrency (`js/core/store.js`, `js/ui/shell.js`, `js/ui/view-lab.js`, `js/ui/views-learn.js`, `js/ui/views-review.js`, `js/ui/view-heritage.js`):**
+  - Vá race condition khi khởi chạy bằng deep link (`#/lesson/L5`) trên `localStorage` trống: `UI.init()` không còn ghi đè trạng thái rỗng lên `IndexedDB` trước khi `hydrateFromIDB()` hoàn tất; giữ đúng deep link sau khi khôi phục tiến trình.
+  - Tái sử dụng 1 kết nối `IDBDatabase` (`openIDB`/`closeIDB`) kèm hàng đợi ghi tuần tự có gộp bản trung gian (`queueIdbSave`).
+  - Bảo vệ phiên đối thoại AI Socratic khi người dùng bấm Hủy (`ABORTED`) hoặc gửi yêu cầu mới chồng lên: không ghi đè/chèn rác vào `aiSessions` và tự khôi phục bản nháp follow-up.
+  - Chặn `flushActiveInputs()` tự sinh bản ghi rỗng khi xem lướt và thống nhất `STORE.isLabAuditCompleted()` để chỉ số `Đầu ra (0–100)` phản ánh chính xác thực hành thật.
+- **P1 — CSP Chặt, WCAG 2.1 AA, Hiệu năng Đồ thị SVG & Bảo mật biên (`index.html`, `css/styles.css`, `sw.js`, `manifest.webmanifest`, `js/core/*`, `js/ui/*`):**
+  - Chuyển toàn bộ **366 thuộc tính `style="..."`** và **4 phép gán `.style.display`** sang lớp CSS tiện ích, `<progress class="prog-bar">` và thanh Bayes `<svg class="split-bar">`; **gỡ hoàn toàn `'unsafe-inline'`** khỏi `style-src` CSP.
+  - Đạt chuẩn WCAG 2.1 AA: liên kết `for="<id>"` cho 100% thẻ `<label>`, `aria-labelledby="modal-title"` + focus thông minh cho Modal, focus trap & khôi phục focus cho Mobile Drawer, đầy đủ ARIA `tabpanel`/`aria-controls`/roving `tabindex` và hỗ trợ High Contrast (`forced-colors`).
+  - Cache bố cục & danh sách kề `O(1)` cho Đồ thị Tri thức SVG (`getGraphCache()`), loại bỏ tính lại 36 vòng khử va chạm trên mỗi phím gõ tìm kiếm.
+  - Thêm trạng thái rỗng cho bộ lọc Lab `Đã làm (0)`, chống double-click khi chạy PBKDF2 600k vòng, giới hạn tệp import **5 MB** + giới hạn biên `STORE.normalize()` (500 bản ghi/mảng, 10.000 ký tự/trường), đưa `stability`/`lapses` vào FSRS-lite `calcRecallIntervals()`, lọc thẻ `Gói mở rộng` trong Active Recall, sửa lỗi dính `lastHttpReason` khi retry AI, tách icon `any`/`maskable` trong `manifest.webmanifest` và gọi `event.waitUntil()` đồng bộ trong `sw.js`.
+- **P2 — Kiến trúc Một chiều, Migration Pipeline & Hạ tầng Đội nhóm (`js/core/events.js`, `types/logos.d.ts`, `tsconfig.json`, `package.json`, `eslint.config.mjs`, `scripts/verify-release.mjs`, `.github/workflows/ci.yml`):**
+  - Tách tầng bằng **Event Bus (`BUS`)** tại `js/core/events.js`, cắt đứt hoàn toàn vòng phụ thuộc `STORE → UI` (**0 tham chiếu `UI` trong toàn bộ `js/core/`**).
+  - Bổ sung **Schema Migration Pipeline** có phiên bản (`STORE.MIGRATIONS`, `STORE.migrate()`) tự động nâng cấp dữ liệu v0/v1 lên v2 an toàn.
+  - Bổ sung bộ khai báo kiểu TypeScript (`types/logos.d.ts`, `tsconfig.json` `checkJs`), cấu hình ESLint 9 cấm tầng `core` gọi `UI`, Prettier/EditorConfig, kịch bản kiểm định phát hành không phụ thuộc (`scripts/verify-release.mjs`), GitHub Actions CI/CD (`.github/workflows/ci.yml`) và mở rộng bộ E2E Playwright (`tests/e2e-browser.spec.mjs`).
 
 
 ## Thay đổi trong v3.6.0 (vá lỗi chuyên sâu & nâng cấp trải nghiệm hoàn chỉnh)
@@ -73,10 +153,10 @@ Từ 11 lên **14 bài học**, thêm 15 khái niệm, 15 thẻ ôn tập và 6 
 - **Test trình duyệt:** sửa `window.STORE`/`window.UI` (không tồn tại vì khai báo `const`) thành `STORE`/`UI`; cập nhật tên cache.
 - **Service Worker:** chuyển sang *network-first* có dự phòng cache (không còn phục vụ bản cũ ở lần tải đầu); cache `logos-v3.2.1-static`.
 
-### Về bảo mật (mô tả chính xác)
-- Phòng thủ XSS gồm hai lớp: kiểm định ID bằng regex tại `STORE.normalize()` và `UI.esc()` khi dựng HTML; CSP `script-src 'self'` là lớp thứ ba.
-- `connect-src` cho phép `https://*` để dùng được điểm cuối AI tùy chọn; đây là đánh đổi có chủ đích. `style-src` còn `'unsafe-inline'` vì giao diện dùng style nội tuyến.
-- AAD của AES-GCM gắn siêu dữ liệu `version/alg/kdf/iterations` vào thẻ xác thực; `iterations` vốn đã gắn với khóa dẫn xuất. Đây là lớp bảo vệ bổ sung nhỏ, không phải cơ chế chính.
+### Về bảo mật (mô tả chính xác từ v3.8.1)
+- Phòng thủ XSS gồm ba lớp: kiểm định ID & dữ liệu tại `STORE.normalize()`, escape 100% qua `UI.esc()` / `UI.renderSafeMd()` / `UI.safeExternalUrl()` khi dựng HTML, và CSP chặt (`script-src 'self'`, `style-src 'self' https://fonts.googleapis.com`, không có `'unsafe-inline'`).
+- `connect-src` từ v3.8.1 đã **gỡ bỏ hoàn toàn wildcard `https://*`** và chỉ cho phép danh sách nhà cung cấp AI chuẩn (Gemini, OpenAI, OpenRouter, Groq, Together, DeepSeek, Mistral, xAI), Google Fonts và `http://localhost:*` / `http://127.0.0.1:*`. Chi tiết giới hạn trên static hosting và rủi ro khóa API trên trình duyệt xem tại [`docs/audits/PRIVACY_DATA_TRANSPARENCY.md`](docs/audits/PRIVACY_DATA_TRANSPARENCY.md).
+- AAD của AES-GCM v4 gắn siêu dữ liệu `version/alg/kdf/iterations` vào thẻ xác thực kết hợp PBKDF2-SHA256 600.000 vòng.
 
 ## Thay đổi trong v3.2
 - **Giai đoạn 1 (P1 — Vá HTML Injection & Bảo mật Plugin JSON):** Escape 100% `cat` và mọi ID/thuộc tính động khi render Thư viện, Bản đồ SVG, Thinking Lab và Tab Sao lưu; chặn prototype pollution (`__proto__`, `constructor`, `prototype`) trong `STORE.normalize()`; bổ sung bộ kiểm thử Plugin JSON độc hại.
@@ -85,14 +165,19 @@ Từ 11 lên **14 bài học**, thêm 15 khái niệm, 15 thẻ ôn tập và 6 
 - **Giai đoạn 4 (P2 — Học thuật & Nguồn mở SEP):** 53 khái niệm, 14 tình huống Thinking Lab, 7 mẫu Bayes (thêm *Ioannidis*), 47 thẻ Active Recall và liên kết **Stanford Encyclopedia of Philosophy (SEP)** song song Google Scholar.
 - **Giai đoạn 5 (P2 — Onboarding Thích ứng & Đánh giá Đầu ra):** Thêm khối *Khởi động Thích ứng (30 giây)* đề xuất lộ trình theo 4 mục tiêu và chỉ số *Đánh giá Đầu ra (0–100)* tổng hợp bài học, thực hành Lab, hiệu chỉnh niềm tin và Active Recall.
 
-## Kiểm thử
+## Kiểm thử & Kiểm định Phát hành
 ```bash
-# 1. Kiểm thử lõi & bảo mật bằng Node.js (850+ phép kiểm, không cần cài thư viện ngoài)
+# 1. Cổng kiểm định kiến trúc, CSP chặt, A11y & đồng bộ phiên bản (không cần thư viện ngoài)
+node scripts/verify-release.mjs
+
+# 2. Kiểm thử lõi, bảo mật, P0/P1/P2 bằng Node.js (900+ phép kiểm, không cần thư viện ngoài)
 node tests/run-tests.js
 
-# 2. Hoặc mở trực tiếp trình kiểm thử ngay trên trình duyệt (không cần Node.js):
+# 3. Hoặc mở trực tiếp trình kiểm thử ngay trên trình duyệt (không cần Node.js):
 #    tests/browser-tests.html
 
-# 3. Kiểm thử trình duyệt thật (cần Playwright + static server, ví dụ: python3 -m http.server 4173)
+# 4. Lint, Type-check (checkJs) & Kiểm thử trình duyệt thật Playwright + A11y
+npm install
+npm run ci
 npx playwright test tests/e2e-browser.spec.mjs
 ```
