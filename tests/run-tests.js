@@ -2,6 +2,7 @@
 /* Chạy: node tests/run-tests.js  (không cần cài thêm gói nào) */
 const fs = require('fs'), path = require('path'), vm = require('vm'), nodeCrypto = require('crypto');
 const root = path.join(__dirname, '..');
+const PKG_VER = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 
 function makeStorage() {
   const m = new Map();
@@ -36,7 +37,7 @@ const ctx = {
   TextDecoder,
   TextEncoder,
   btoa: str => Buffer.from(str, 'binary').toString('base64'),
-  atob: b64 => Buffer.from(b64, 'base64').toString('binary'),
+  atob: b64 => { const clean = String(b64).replace(/\s+/g, ''); if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 === 1) throw new Error('Invalid Base64'); return Buffer.from(clean, 'base64').toString('binary'); },
   crypto: nodeCrypto.webcrypto,
   fetch: null
 };
@@ -44,14 +45,15 @@ vm.createContext(ctx);
 
 const files = [
   'data/core', 'data/lessons', 'data/heritage', 'data/logic-lab', 'data/library-recall',
-  'core/store', 'core/logic-engine', 'core/ai-tutor',
-  'ui/shell', 'ui/views-learn', 'ui/view-heritage', 'ui/view-logic', 'ui/view-lab', 'ui/views-review'
+  'core/events', 'core/store', 'core/store-storage', 'core/store-competency', 'core/store-export-recall', 'core/logic-engine', 'core/ai-tutor',
+  'ui/shell', 'ui/shell-events', 'ui/shell-modals', 'ui/view-manifesto', 'ui/views-learn', 'ui/view-heritage', 'ui/view-logic', 'ui/view-logic-challenges',
+  'ui/view-lab', 'ui/view-lab-tools', 'ui/view-lab-ai', 'ui/view-library', 'ui/views-review', 'ui/view-backup-packs'
 ].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'));
 vm.runInContext(
-  files.join('\n;\n') + '\n;this.DATA=DATA;this.LOGIC=LOGIC;this.STORE=STORE;this.AI_TUTOR=AI_TUTOR;this.UI=UI;this.hasOwnKey=hasOwnKey;',
+  files.join('\n;\n') + '\n;this.DATA=DATA;this.BUS=BUS;this.LOGIC=LOGIC;this.STORE=STORE;this.AI_TUTOR=AI_TUTOR;this.UI=UI;this.hasOwnKey=hasOwnKey;',
   ctx
 );
-const { DATA, LOGIC, STORE, AI_TUTOR, UI, hasOwnKey } = ctx;
+const { DATA, BUS, LOGIC, STORE, AI_TUTOR, UI, hasOwnKey } = ctx;
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.error('  ✗ ' + msg); } };
@@ -265,7 +267,7 @@ const section = t => console.log('• ' + t);
     ok(fs.existsSync(path.join(root, rel)), `Tài nguyên PWA trong sw.js tồn tại: ${rel}`);
   });
 
-  const a11yFiles = ['index.html', 'js/ui/shell.js', 'js/ui/views-learn.js', 'js/ui/view-heritage.js', 'js/ui/view-logic.js', 'js/ui/view-lab.js', 'js/ui/views-review.js'];
+  const a11yFiles = ['index.html', ...fs.readdirSync(path.join(root, 'js/ui')).filter(f => f.endsWith('.js')).sort().map(f => 'js/ui/' + f)];
   a11yFiles.forEach(rel => {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     const noType = (src.match(/<button(?![^>]*\btype=)[^>]*>/g) || []).length;
@@ -344,7 +346,7 @@ const section = t => console.log('• ' + t);
 
 
   section('Pha 4: Event Delegation (0 inline), CSP, AES-GCM, Schema v2 & Plugin JSON');
-  const uiAll = ['index.html', 'js/ui/shell.js', 'js/ui/views-learn.js', 'js/ui/view-heritage.js', 'js/ui/view-logic.js', 'js/ui/view-lab.js', 'js/ui/views-review.js'];
+  const uiAll = ['index.html', ...fs.readdirSync(path.join(root, 'js/ui')).filter(f => f.endsWith('.js')).sort().map(f => 'js/ui/' + f)];
   const usedActs = new Set(), usedIns = new Set(), usedChgs = new Set(), usedFocs = new Set();
   uiAll.forEach(rel => {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -366,9 +368,9 @@ const section = t => console.log('• ' + t);
 
   ok(idxHtml.includes('Content-Security-Policy') && idxHtml.includes("script-src 'self'"), 'index.html bật CSP chặt script-src self');
 
-  // Schema v2 migration
+  // Schema v3 migration
   const mig = STORE.normalize({ view: 'path', completed: ['L1'] });
-  ok(mig.schemaVersion === 2 && Array.isArray(mig.contentPacks), 'Tự động nâng cấp dữ liệu cũ lên schemaVersion 2');
+  ok(mig.schemaVersion === STORE.SCHEMA_VERSION && Array.isArray(mig.contentPacks) && Array.isArray(mig.competencyEvidence) && mig.calibrationAnswers && typeof mig.calibrationAnswers === 'object', `Tự động nâng cấp dữ liệu cũ lên schemaVersion ${STORE.SCHEMA_VERSION}`);
 
   // AES-GCM Encryption / Decryption round-trip
   STORE.state = STORE.defaults();
@@ -559,7 +561,7 @@ const section = t => console.log('• ' + t);
   ok(obHtml1.includes('L6') && obHtml1.includes('L10') && obHtml1.includes('L11'), 'Onboarding thích ứng đề xuất đúng lộ trình Xác suất & Ra quyết định');
   STORE.state.completed = ['L1', 'L2'];
   const dashHtml = UI.renderQuickDashboard();
-  ok(dashHtml.includes('Đầu ra:'), 'Bảng tiến độ hiển thị chỉ số Đánh giá Đầu ra');
+  ok(dashHtml.includes('Chỉ số hoạt động học tập:'), 'Bảng nhịp học hiển thị Chỉ số hoạt động học tập tách biệt với năng lực');
 
   section('Pha 6 (v3.2.2): Chống khóa prototype, escape thuộc tính data-*, CSP hợp lệ');
   const protoKeys = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf'];
@@ -708,7 +710,7 @@ const section = t => console.log('• ' + t);
   ok(!idxHtml2.includes('[::1]'), 'CSP không chứa nguồn IPv6 không hợp lệ');
   ok(!AI_TUTOR.isLocalEndpoint('http://[::1]:11434/v1/chat/completions') && AI_TUTOR.isLocalEndpoint('http://localhost:11434/v1/chat/completions'), 'isLocalEndpoint khớp với CSP (localhost/127.0.0.1)');
   const swSrc2 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  ok(swSrc2.includes("'logos-v3.6.0-static'") && swSrc2.includes('fetch(req).then'), 'Service Worker dùng network-first, cache v3.6.0');
+  ok(swSrc2.includes(`'logos-v${PKG_VER}-static'`) && swSrc2.includes('fetch(req).then'), `Service Worker dùng network-first, cache v${PKG_VER}`);
 
   section('Pha 11 (P1): Đồ thị SVG không chồng lấn, Gemini multi-part/thought & SW navigate fallback');
   // 1. Đồ thị Tri thức SVG: kiểm tra khoảng cách giữa mọi cặp nút tròn
@@ -799,7 +801,7 @@ const section = t => console.log('• ' + t);
   STORE.state.lessonId = 'L4';
   ok(UI.viewLesson().includes('Bước 5/14'), 'Bài L4 hiển thị rõ vị trí tuần tự Bước 5/14');
 
-  section('Pha 13 (P3): Đồng bộ phiên bản v3.6.0 & biểu tượng PNG cho PWA');
+  section(`Pha 13 (P3): Đồng bộ phiên bản v${PKG_VER} & biểu tượng PNG cho PWA`);
   const readPngDims = (p) => {
     const b = fs.readFileSync(p);
     if (b.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
@@ -811,17 +813,19 @@ const section = t => console.log('• ' + t);
   ok(d512 && d512.w === 512 && d512.h === 512, 'assets/icon-512.png là PNG hợp lệ đúng 512×512');
   const mf3 = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   ok(mf3.icons.some(i => i.src === 'assets/icon-192.png' && i.sizes === '192x192') && mf3.icons.some(i => i.src === 'assets/icon-512.png' && i.sizes === '512x512'), 'manifest.webmanifest khai báo đủ icon PNG 192 và 512');
-  ok(idxHtml2.includes('apple-touch-icon') && idxHtml2.includes('LOGOS v3.6.0'), 'index.html có apple-touch-icon và đồng bộ phiên bản v3.6.0');
+  ok(idxHtml2.includes('apple-touch-icon') && idxHtml2.includes(`LOGOS v${PKG_VER}`), `index.html có apple-touch-icon và đồng bộ phiên bản v${PKG_VER}`);
   ok(swSrc2.includes("'./assets/icon-192.png'") && swSrc2.includes("'./assets/icon-512.png'"), 'sw.js cache sẵn cả 2 icon PNG');
-  const storeSrc3 = fs.readFileSync(path.join(root, 'js/core/store.js'), 'utf8');
-  const vrSrc3 = fs.readFileSync(path.join(root, 'js/ui/views-review.js'), 'utf8');
+  const storeSrc3 = fs.readdirSync(path.join(root, 'js/core')).filter(f => f.startsWith('store') && f.endsWith('.js')).sort()
+    .map(f => fs.readFileSync(path.join(root, 'js/core', f), 'utf8')).join('\n');
+  const vrSrc3 = fs.readdirSync(path.join(root, 'js/ui')).filter(f => f.endsWith('.js')).sort()
+    .map(f => fs.readFileSync(path.join(root, 'js/ui', f), 'utf8')).join('\n');
   const e2eSrc3 = fs.readFileSync(path.join(root, 'tests/e2e-browser.spec.mjs'), 'utf8');
   const rmSrc3 = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   const cssSrc3 = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
-  ok(!storeSrc3.includes('logos-v3.2-') && storeSrc3.includes('logos-v3.6.0-backup-'), 'store.js đồng bộ tên tệp sao lưu v3.6.0');
-  ok(!vrSrc3.includes('logos-v3.2-') && !vrSrc3.includes('v3.5.1') && vrSrc3.includes('logos-v3.6.0-encrypted-') && vrSrc3.includes('LOGOS v3.6.0'), 'views-review.js đồng bộ tên tệp mã hóa & thông báo lỗi v3.6.0');
-  ok(!e2eSrc3.includes('LOGOS v3.2') && e2eSrc3.includes('logos-v3.6.0-static'), 'e2e-browser.spec.mjs đồng bộ phiên bản v3.6.0');
-  ok(rmSrc3.includes('# LOGOS v3.6.0') && !rmSrc3.includes('734 phép kiểm'), 'README.md đồng bộ tiêu đề v3.6.0');
+  ok(!storeSrc3.includes('logos-v3.2-') && storeSrc3.includes(`logos-v${PKG_VER}-backup-`), `store.js đồng bộ tên tệp sao lưu v${PKG_VER}`);
+  ok(!vrSrc3.includes('logos-v3.2-') && !vrSrc3.includes('v3.5.1') && vrSrc3.includes(`logos-v${PKG_VER}-encrypted-`) && vrSrc3.includes(`LOGOS v${PKG_VER}`), `views-review.js đồng bộ tên tệp mã hóa & thông báo lỗi v${PKG_VER}`);
+  ok(!e2eSrc3.includes('LOGOS v3.2') && e2eSrc3.includes(`logos-v${PKG_VER}-static`), `e2e-browser.spec.mjs đồng bộ phiên bản v${PKG_VER}`);
+  ok(rmSrc3.includes(`# LOGOS v${PKG_VER}`) && !rmSrc3.includes('734 phép kiểm'), `README.md đồng bộ tiêu đề v${PKG_VER}`);
 
   section('Pha 14 (v3.6.0): Vá lỗi Bayes slider, AI 429/5xx/PARTIAL, Venn ∃, Logic ≡, Dark Contrast & UX');
   // 1. Bayes slider supports bp_fraud prior = 0.2% without clamping
@@ -950,7 +954,7 @@ const section = t => console.log('• ' + t);
   ok(labAiSettingsHtml.includes('gemini-4-hydrogen') && labAiSettingsHtml.includes('gemini-4-neon') && labAiSettingsHtml.includes('id="ai-thinking-input"'), 'Giao diện cài đặt AI có nút chọn nhanh Gemini 4 và ô chọn Thinking Level');
 
   // 9. SW Stale-While-Revalidate for Google Fonts + strict AI bypass + CSP worker-src/manifest-src
-  ok(swSrc2.includes('logos-v3.6.0-fonts') && swSrc2.includes('fonts.googleapis.com') && swSrc2.includes('fonts.gstatic.com') && swSrc2.includes('api.openai.com'), 'sw.js cache Google Fonts (Stale-While-Revalidate) và bỏ qua mọi API AI');
+  ok(swSrc2.includes(`logos-v${PKG_VER}-fonts`) && swSrc2.includes('fonts.googleapis.com') && swSrc2.includes('fonts.gstatic.com') && swSrc2.includes('api.openai.com'), 'sw.js cache Google Fonts (Stale-While-Revalidate) và bỏ qua mọi API AI');
   ok(idxHtml2.includes("worker-src 'self'") && idxHtml2.includes("manifest-src 'self'"), 'index.html bổ sung chỉ thị CSP worker-src và manifest-src');
 
   // 10. Heritage inline markdown renders cleanly (no raw *italic* markers) & Mobile header nowrap
@@ -959,6 +963,550 @@ const section = t => console.log('• ' + t);
   ok(hfHtml.includes('<em>Pháp trị chuyên chế</em>') && !hfHtml.includes('*Pháp trị chuyên chế*'), 'Di sản render đúng chữ nghiêng <em> thay vì lộ dấu * thô');
   ok(cssSrc3.includes('white-space: nowrap') && cssSrc3.includes('.hide-xs'), 'CSS bảo đảm thanh tiêu đề mobile không gãy dòng hay cắt nút');
   ok(cssSrc3.includes('prefers-reduced-motion: reduce') && cssSrc3.includes('scroll-behavior: auto !important'), 'CSS có đầy đủ khối prefers-reduced-motion tắt chuyển động & scroll-behavior');
+
+  section('Pha 15 (P0): Chống mất IDB khi mở Deep Link, Hàng đợi IDB, Hủy AI giữ phiên & Đầu ra chính xác');
+  // 1. Deep link startup with empty localStorage must NOT overwrite IDB before hydrateFromIDB()
+  ctx.localStorage.removeItem(STORE.KEY);
+  fakeWin.location.hash = '#/lesson/L5';
+  const origIdbGet15 = STORE.idbGet;
+  const origIdbPut15 = STORE.idbPut;
+  let idbPutsDuringInit = 0;
+  STORE.idbPut = async () => { idbPutsDuringInit++; return true; };
+  UI.init();
+  ok(ctx.localStorage.getItem(STORE.KEY) === null && idbPutsDuringInit === 0, 'UI.init() với deep link không ghi đè localStorage/IDB trước khi hydrateFromIDB()');
+  ok(UI._initialHash === '#/lesson/L5' && STORE.state.lessonId === 'L5', 'UI.init() vẫn áp dụng route deep link ban đầu');
+  const idbBackup15 = STORE.defaults();
+  idbBackup15._savedAt = 12345;
+  idbBackup15.completed = ['L1', 'L2', 'L3'];
+  STORE.idbGet = async () => idbBackup15;
+  const hydratedDeep = await STORE.hydrateFromIDB();
+  if (hydratedDeep && UI._initialHash) UI.applyHashRoute(UI._initialHash, false, false);
+  ok(hydratedDeep && STORE.state.completed.length === 3 && STORE.state.lessonId === 'L5', 'hydrateFromIDB() cứu trọn tiến trình IDB và vẫn giữ đúng deep link #/lesson/L5');
+  fakeWin.location.hash = '';
+
+  // 2. Serialized & coalesced IDB write queue (never concurrent, always writes latest state)
+  let inFlightIdb = 0, maxConcurrentIdb = 0;
+  const writtenOrder = [];
+  STORE.idbPut = (k, v) => new Promise((resolve) => {
+    inFlightIdb++;
+    maxConcurrentIdb = Math.max(maxConcurrentIdb, inFlightIdb);
+    setTimeout(() => {
+      writtenOrder.push(v.seq);
+      inFlightIdb--;
+      resolve(true);
+    }, 10);
+  });
+  const q1 = STORE.queueIdbSave({ seq: 1 });
+  STORE.queueIdbSave({ seq: 2 });
+  const q3 = STORE.queueIdbSave({ seq: 3 });
+  await Promise.all([q1, q3]);
+  ok(maxConcurrentIdb === 1 && writtenOrder.length === 2 && writtenOrder[0] === 1 && writtenOrder[1] === 3, `Hàng đợi IDB tuần tự & gộp bản trung gian (maxConcurrent=${maxConcurrentIdb}, written=${writtenOrder.join(',')})`);
+  STORE.idbGet = origIdbGet15;
+  STORE.idbPut = origIdbPut15;
+
+  // 3. Aborting AI Tutor request in Lab must NOT overwrite existing session or lose followup draft
+  STORE.state = STORE.defaults();
+  STORE.state.aiSessions = {
+    'lab:sc1': [{ role: 'user', text: 'Câu hỏi cũ', mode: '', ts: 1 }, { role: 'model', text: 'Phản hồi cũ', mode: 'Gemini', ts: 2 }],
+    'custom:active': [{ role: 'user', text: 'Toulmin cũ', mode: '', ts: 1 }, { role: 'model', text: 'Soi cũ', mode: 'Gemini', ts: 2 }]
+  };
+  const origGetEl15 = fakeDoc.getElementById;
+  const origReviewLab15 = AI_TUTOR.reviewLab;
+  const origContinue15 = AI_TUTOR.continueDialogue;
+  const origReviewCustom15 = AI_TUTOR.reviewCustomCase;
+  const mockEls15 = {
+    'lb-stance': { value: 'Lập trường mới' },
+    'lb-prem': { value: 'Lý lẽ mới' },
+    'lb-conf': { value: '70' },
+    'lb-followup': { value: 'Phản hồi đang viết dở' },
+    'cl-followup': { value: 'Phản hồi custom đang viết dở' }
+  };
+  fakeDoc.getElementById = (id) => mockEls15[id] || null;
+  AI_TUTOR.reviewLab = async () => ({ mode: 'Offline', reason: 'ABORTED', text: 'Đã hủy' });
+  await UI.askLabAI('sc1');
+  ok(STORE.state.aiSessions['lab:sc1'].length === 2 && STORE.state.aiSessions['lab:sc1'][1].text === 'Phản hồi cũ', 'Hủy askLabAI không ghi đè phiên đối thoại cũ');
+  AI_TUTOR.continueDialogue = async () => ({ mode: 'Offline', reason: 'ABORTED', text: 'Đã hủy' });
+  UI.labFollowupDraft = '';
+  await UI.sendLabFollowup('sc1');
+  ok(STORE.state.aiSessions['lab:sc1'].length === 2 && UI.labFollowupDraft === 'Phản hồi đang viết dở', 'Hủy sendLabFollowup không chèn rác vào phiên và khôi phục bản nháp');
+  UI.customLabDraft = { title: 'Test', claim: 'Claim', grounds: '', warrant: '', rebuttal: '', sources: '', steelman: '', falsifier: '', conf: 65 };
+  AI_TUTOR.reviewCustomCase = async () => ({ mode: 'Offline', reason: 'ABORTED', text: 'Đã hủy' });
+  await UI.askCustomLabAI();
+  ok(STORE.state.aiSessions['custom:active'].length === 2 && STORE.state.aiSessions['custom:active'][1].text === 'Soi cũ', 'Hủy askCustomLabAI không ghi đè phiên custom cũ');
+  UI.customFollowupDraft = '';
+  await UI.sendCustomFollowup();
+  ok(STORE.state.aiSessions['custom:active'].length === 2 && UI.customFollowupDraft === 'Phản hồi custom đang viết dở', 'Hủy sendCustomFollowup không chèn rác và khôi phục bản nháp');
+  AI_TUTOR.reviewLab = origReviewLab15;
+  AI_TUTOR.continueDialogue = origContinue15;
+  AI_TUTOR.reviewCustomCase = origReviewCustom15;
+
+  // 4. flushActiveInputs skips untouched empty forms & outcomeScore ignores empty labAudits
+  STORE.state = STORE.defaults();
+  UI.labScenarioId = 'sc2';
+  STORE.state.lessonId = 'L2';
+  const emptyEls15 = {
+    'ls-init-text': { value: '' }, 'ls-init-conf': { value: '60' },
+    'lb-stance': { value: '' }, 'lb-prem': { value: '' }, 'lb-conf': { value: '65' }, 'lb-post-conf': { value: '65' },
+    'lb-hidden': { value: '' }, 'lb-steel': { value: '' }, 'lb-fals': { value: '' }, 'lb-check': { value: '' }
+  };
+  fakeDoc.getElementById = (id) => emptyEls15[id] || null;
+  UI.flushActiveInputs();
+  ok(!STORE.state.labAudits.sc2 && !STORE.state.lessonInputs.L2, 'flushActiveInputs không tạo bản ghi rỗng khi người dùng chỉ xem lướt');
+  fakeDoc.getElementById = origGetEl15;
+
+  STORE.state = STORE.defaults();
+  STORE.state.completed = ['L1'];
+  STORE.state.labAudits = {
+    sc1: { stance: '', premises: '', conf: 65, postConf: 65 },
+    sc2: { stance: '   ', premises: '', conf: 65, postConf: 65 },
+    sc3: { stance: '', premises: '', conf: 65, postConf: 65 },
+    sc4: { stance: '', premises: '', conf: 65, postConf: 65 }
+  };
+  const dashEmptyLabs = UI.renderQuickDashboard();
+  const expectedScoreOnlyL1 = Math.round((1 / DATA.LESSON_ORDER.length) * 40);
+  ok(dashEmptyLabs.includes(`Chỉ số hoạt động học tập: <strong>${expectedScoreOnlyL1}/100</strong>`), `QuickDashboard không cộng Chỉ số hoạt động cho labAudits rỗng (kỳ vọng ${expectedScoreOnlyL1}/100)`);
+  STORE.state.labAudits.sc1.stance = 'Phân tích thật';
+  const dashWithWork = UI.renderQuickDashboard();
+  const expectedScoreWith1Lab = Math.round((1 / DATA.LESSON_ORDER.length) * 40 + (1 / 4) * 25);
+  ok(dashWithWork.includes(`Chỉ số hoạt động học tập: <strong>${expectedScoreWith1Lab}/100</strong>`), `QuickDashboard cộng đúng Chỉ số hoạt động khi có lập trường thật (${expectedScoreWith1Lab}/100)`);
+
+  section('Pha 16 (P1): Strict CSP (0 inline style), WCAG A11y, Graph Cache, Lab Empty State, Bounds & FSRS-lite');
+  // 1. Strict CSP without 'unsafe-inline' and zero inline style= across index.html & js/
+  const idxHtmlP1 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  ok(!idxHtmlP1.includes('unsafe-inline') && idxHtmlP1.includes("style-src 'self' https://fonts.googleapis.com"), 'index.html dùng CSP style-src chặt (đã gỡ hoàn toàn unsafe-inline)');
+  const uiJsFilesP1 = fs.readdirSync(path.join(root, 'js/ui')).map(n => fs.readFileSync(path.join(root, 'js/ui', n), 'utf8'));
+  const coreJsFilesP1 = fs.readdirSync(path.join(root, 'js/core')).map(n => fs.readFileSync(path.join(root, 'js/core', n), 'utf8'));
+  const totalInlineStyles = [idxHtmlP1].concat(uiJsFilesP1, coreJsFilesP1).reduce((s, src) => s + (src.match(/style="/g) || []).length, 0);
+  const totalDotStyles = uiJsFilesP1.concat(coreJsFilesP1).reduce((s, src) => s + (src.match(/\.style\./g) || []).length, 0);
+  ok(totalInlineStyles === 0 && totalDotStyles === 0, `0 thuộc tính style= nội tuyến và 0 .style. trong toàn bộ HTML/JS (${totalInlineStyles}/${totalDotStyles})`);
+
+  // 2. WCAG 2.1 AA: 0 unassociated <label class="flabel">, ARIA tabpanel + roving tabindex, forced-colors focus
+  const unassocLabels = uiJsFilesP1.reduce((s, src) => s + (src.match(/<label\b(?![^>]*\bfor=)(?![^>]*check-row)[^>]*>/g) || []).length, 0);
+  ok(unassocLabels === 0, `100% thẻ <label> đều có for= hoặc bọc input (còn thiếu: ${unassocLabels})`);
+  UI.logicTab = 'forms';
+  const lgA11y = UI.viewLogic();
+  ok(lgA11y.includes('role="tabpanel"') && lgA11y.includes('aria-controls="lg-panel"') && lgA11y.includes('tabindex="-1"'), 'Xưởng Logic có đủ ARIA tabpanel, aria-controls và roving tabindex');
+  const cssP1 = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+  ok(cssP1.includes('outline: 2px solid transparent') && cssP1.includes('.prog-bar'), 'CSS hỗ trợ focus High Contrast (forced-colors) và .prog-bar không cần inline style');
+
+  // 3. Knowledge Graph SVG layout cache hit & invalidation on content pack change
+  UI.libViewMode = 'graph'; UI.libCat = 'Tất cả'; UI.libSearch = '';
+  UI._graphCache = null; UI._graphCacheBuilds = 0;
+  UI.renderKnowledgeGraph();
+  const buildsAfterFirst = UI._graphCacheBuilds;
+  UI.libSearch = 'bayes';
+  UI.renderKnowledgeGraph();
+  UI.graphSelectedId = 'validity';
+  UI.renderKnowledgeGraph();
+  ok(buildsAfterFirst === 1 && UI._graphCacheBuilds === 1, `Đồ thị SVG dùng lại cache layout khi tìm kiếm/chọn nút (builds=${UI._graphCacheBuilds})`);
+  STORE.state = STORE.defaults();
+  STORE.installContentPack(JSON.stringify({
+    id: 'pack_p1_cache', name: 'Gói Cache P1',
+    concepts: [{ id: 'p1_c1', cat: 'Logic', vi: 'Khái niệm P1', en: 'P1', origin: 'O', mech: 'M', confused: 'C', links: ['validity'] }],
+    recallCards: [{ id: 'p1_rc1', topic: 'Gói P1', q: 'Câu hỏi P1?', a: 'Đáp án P1 đầy đủ dài hơn bốn mươi ký tự để kiểm thử lọc gói mở rộng.' }]
+  }));
+  UI.libSearch = '';
+  UI.renderKnowledgeGraph();
+  ok(UI._graphCacheBuilds === 2, `Cài Content Pack làm mới cache đồ thị đúng 1 lần (builds=${UI._graphCacheBuilds})`);
+
+  // 4. Content pack Recall topic filter ('Gói mở rộng')
+  UI.recallFilter = 'all';
+  UI.recallTopicFilter = 'Gói mở rộng';
+  const packRecallPool = UI.getRecallPool();
+  ok(packRecallPool.length === 1 && packRecallPool[0].id === 'p1_rc1', 'Active Recall lọc được thẻ thuộc Gói mở rộng');
+  STORE.removeContentPack('pack_p1_cache');
+  UI.recallTopicFilter = 'all';
+
+  // 5. Lab empty filter state when 0 completed scenarios
+  STORE.state = STORE.defaults();
+  UI.labTab = 'scenarios'; UI.labFilter = 'done'; UI.labLessonFilter = 'all';
+  const labEmptyHtml = UI.viewLab();
+  ok(labEmptyHtml.includes('Không có tình huống nào khớp bộ lọc hiện tại') && labEmptyHtml.includes('data-act="resetLabFilters"'), 'Bộ lọc Lab "Đã làm (0)" hiển thị trạng thái rỗng rõ ràng và nút đặt lại bộ lọc');
+  UI.resetLabFilters();
+  ok(UI.labFilter === 'all' && UI.labLessonFilter === 'all', 'resetLabFilters đưa bộ lọc Lab về mặc định');
+
+  // 6. Import size guard (5 MB) & normalize bounds (MAX_LIST_ITEMS, MAX_TEXT_LEN)
+  let bigRejected = false;
+  try { STORE.importJSON(' '.repeat(STORE.MAX_IMPORT_BYTES + 10)); } catch (e) { bigRejected = true; }
+  ok(bigRejected, 'STORE.importJSON từ chối chuỗi vượt quá 5 MB');
+  const hugeJournal = Array.from({ length: 600 }, (_, i) => ({ id: 'j_' + i, date: '2026-12-07', topic: 'T'.repeat(500), before: 'B'.repeat(12000), after: 'A', evidence: 'E', falsifier: '' }));
+  const normBounded = STORE.normalize({ journal: hugeJournal });
+  ok(normBounded.journal.length === STORE.MAX_LIST_ITEMS && normBounded.journal[0].topic.length === 300 && normBounded.journal[0].before.length === STORE.MAX_TEXT_LEN, 'STORE.normalize giới hạn số bản ghi (500) và độ dài chuỗi (10.000)');
+
+  // 7. FSRS-lite calcRecallIntervals incorporates lapses & stability
+  STORE.state = STORE.defaults();
+  STORE.state.recallState.c_clean = { days: 10, streak: 2, reviews: 3, ease: 2.5, stability: 10, lapses: 0 };
+  STORE.state.recallState.c_lapsed = { days: 10, streak: 2, reviews: 6, ease: 2.5, stability: 10, lapses: 4 };
+  const ivClean = STORE.calcRecallIntervals('c_clean');
+  const ivLapsed = STORE.calcRecallIntervals('c_lapsed');
+  ok(ivLapsed.good < ivClean.good && ivLapsed.easy < ivClean.easy, `FSRS-lite giảm nhịp giãn cách khi số lần quên (lapses) cao (${ivLapsed.good}n < ${ivClean.good}n)`);
+
+  // 8. AI Tutor resets stale lastHttpReason when final retry fails with network error
+  AI_TUTOR.saveConfig('fake-key-p1', 'gemini-2.5-flash', true);
+  const savedDelaysP1 = AI_TUTOR.RETRY_DELAYS_MS;
+  AI_TUTOR.RETRY_DELAYS_MS = [5];
+  let p1Attempt = 0;
+  ctx.fetch = async () => {
+    p1Attempt++;
+    if (p1Attempt === 1) return { ok: false, status: 429 };
+    throw new Error('Network dropped on retry');
+  };
+  const rNetAfter429 = await AI_TUTOR.callGemini('sys', 'usr');
+  ok(!rNetAfter429.ok && rNetAfter429.reason === 'NETWORK', `Không dính mã HTTP_429 cũ khi lần thử cuối rớt mạng (được ${rNetAfter429.reason})`);
+  AI_TUTOR.RETRY_DELAYS_MS = savedDelaysP1;
+  AI_TUTOR.clearConfig();
+
+  // 9. PWA manifest splits 'any' & 'maskable', SW calls waitUntil synchronously
+  const mfP1 = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  ok(mfP1.icons.every(ic => ic.purpose !== 'any maskable') && mfP1.icons.some(ic => ic.purpose === 'maskable'), 'manifest.webmanifest tách riêng purpose any và maskable');
+  const swP1 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  ok(swP1.includes('event.respondWith(swrPromise);\n    event.waitUntil(') || swP1.includes('event.respondWith(swrPromise);\r\n    event.waitUntil('), 'sw.js gọi event.waitUntil đồng bộ ngay trong fetch listener');
+
+  section('Pha 17 (P2): Event Bus, Kiến trúc Một chiều, Migration Pipeline & Hạ tầng CI/CD');
+  // 1. Event Bus Pub-Sub: on/once/off/emit, prototype-safe event names, exception isolation
+  let busCount = 0, onceCount = 0;
+  const unsubBus = BUS.on('p2:test', (v) => { busCount += v; });
+  BUS.once('p2:test', (v) => { onceCount += v; });
+  BUS.on('p2:test', () => { throw new Error('Isolated listener failure'); });
+  const origConsoleErr = ctx.console.error;
+  ctx.console.error = () => {};
+  BUS.emit('p2:test', 5);
+  BUS.emit('p2:test', 7);
+  ctx.console.error = origConsoleErr;
+  unsubBus();
+  BUS.off('p2:test');
+  ok(busCount === 12 && onceCount === 5 && BUS.listenerCount('p2:test') === 0, 'BUS hỗ trợ on/once/off/emit và cô lập lỗi listener');
+  let protoBusHit = false;
+  const unsubProto = BUS.on('constructor', () => { protoBusHit = true; });
+  BUS.emit('constructor');
+  unsubProto();
+  ok(protoBusHit === true, 'BUS an toàn với tên sự kiện trùng prototype (constructor)');
+
+  // 2. Unidirectional architecture: ZERO UI references in js/core/
+  const coreUiRefs = coreJsFilesP1.reduce((s, src) => s + (src.match(/\bUI\b/g) || []).length, 0);
+  ok(coreUiRefs === 0, `Tầng js/core/ không còn bất kỳ tham chiếu ngược nào tới UI (còn: ${coreUiRefs})`);
+
+  // 3. Schema Migration Pipeline (v0 -> v1 -> v2 -> v3)
+  const v0Legacy = { completed: ['L1'], recallState: { rc1: { days: 6, streak: 2, reviews: 2, nextReview: 999999 } } };
+  const migratedV0 = STORE.migrate(v0Legacy);
+  ok(migratedV0.schemaVersion === STORE.SCHEMA_VERSION && migratedV0.recallState.rc1.stability === 6 && migratedV0.recallState.rc1.lapses === 0 && migratedV0.onboarding && migratedV0.onboarding.done === false && Array.isArray(migratedV0.competencyEvidence), `STORE.migrate() nâng cấp dữ liệu v0 → v${STORE.SCHEMA_VERSION} và bảo toàn tiến trình`);
+  ok(v0Legacy.schemaVersion === undefined, 'STORE.migrate() không làm biến đổi trực tiếp đối tượng đầu vào');
+
+  // 4. Every local script in index.html is cached in sw.js CORE_ASSETS
+  const idxLocalScripts = Array.from(idxHtmlP1.matchAll(/<script\s+src="([^"]+)"/g)).map(m => m[1]);
+  ok(idxLocalScripts.includes('js/core/events.js') && idxLocalScripts.every(s => swP1.includes(`'./${s}'`)), 'Mọi <script> trong index.html (gồm events.js) đều được khai báo trong sw.js CORE_ASSETS');
+
+  // 5. DX, TypeScript checkJs, ESLint & CI/CD infrastructure files exist and parse cleanly
+  const pkgP2 = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const tscP2 = JSON.parse(fs.readFileSync(path.join(root, 'tsconfig.json'), 'utf8'));
+  ok(pkgP2.version === PKG_VER && pkgP2.scripts && pkgP2.scripts.ci && tscP2.compilerOptions.checkJs === true, `package.json (v${PKG_VER}) và tsconfig.json (checkJs) hợp lệ`);
+  ok(fs.existsSync(path.join(root, 'types/logos.d.ts')) && fs.existsSync(path.join(root, 'eslint.config.mjs')) && fs.existsSync(path.join(root, 'scripts/verify-release.mjs')) && fs.existsSync(path.join(root, '.github/workflows/ci.yml')), 'Có đủ types/logos.d.ts, eslint.config.mjs, scripts/verify-release.mjs và .github/workflows/ci.yml');
+
+  section('Pha 18 (v3.7.1): Markdown Heading/Code, AI finishReason/xhigh/History, Recall Empty, Pack Cap, Venn & SW');
+  // 1. renderSafeMd heading support & inline code protection against *italic*
+  const mdHeadingHtml = UI.renderSafeMd('### 1. Điểm mạnh\n- Giữ nguyên `a * b * c` và *chữ nghiêng*.');
+  ok(mdHeadingHtml.includes('<h4 class="md-h">1. Điểm mạnh</h4>') && !mdHeadingHtml.includes('###'), 'renderSafeMd render tiêu đề ### thành <h4 class="md-h">');
+  ok(mdHeadingHtml.includes('<code>a * b * c</code>') && mdHeadingHtml.includes('<em>chữ nghiêng</em>'), 'renderSafeInlineMd bảo vệ * bên trong <code> không bị bẻ thành <em>');
+
+  // 2. Lab perspectives inline markdown renders cleanly (no raw *phễu sàng lọc bước 1*)
+  UI.labTab = 'scenarios'; UI.labFilter = 'all'; UI.labLessonFilter = 'all'; UI.labScenarioId = 'sc6';
+  const sc6Html = UI.viewLab();
+  ok(sc6Html.includes('<em>phễu sàng lọc bước 1</em>') && !sc6Html.includes('*phễu sàng lọc bước 1*'), 'Thinking Lab render đúng <em> và không còn lộ dấu sao thô trong phần 3 góc nhìn cạnh tranh');
+
+  // 3. AI Tutor: xhigh, gemini-3, adaptive timeout, finishReason & offline history sanitization
+  ok(AI_TUTOR.VALID_THINKING_LEVELS.includes('xhigh') && AI_TUTOR.supportsThinkingLevel('gemini-3.1-pro'), 'AI_TUTOR hỗ trợ mức xhigh và dòng gemini-3/4');
+  AI_TUTOR.saveConfig('AIzaTestTimeout', 'gemini-4-neon', true, 'gemini', '', 'high');
+  ok(AI_TUTOR.getRequestTimeoutMs() === 45000, 'Timeout thích ứng nâng lên 45s cho suy luận sâu high/xhigh');
+  AI_TUTOR.saveConfig('AIzaTestSafety', 'gemini-2.5-flash', true, 'gemini');
+  ctx.fetch = async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }] }) });
+  const rSafe = await AI_TUTOR.callGemini('sys', 'usr');
+  ok(!rSafe.ok && rSafe.reason === 'FINISH_SAFETY' && AI_TUTOR.formatFallbackReason('FINISH_SAFETY', false).includes('FINISH_SAFETY'), 'AI_TUTOR nhận diện và giải thích rõ finishReason=SAFETY');
+  const sanHist = AI_TUTOR.sanitizeHistoryForApi([
+    { role: 'user', text: 'U1' },
+    { role: 'model', text: 'M1', mode: 'Gemini', offline: false },
+    { role: 'user', text: 'U2' },
+    { role: 'model', text: 'Offline fallback', mode: 'Gợi ý Socratic Ngoại tuyến (Đa lượt)', offline: true }
+  ]);
+  ok(sanHist.length === 2 && sanHist[0].text === 'U1' && sanHist[1].text === 'M1', 'sanitizeHistoryForApi lọc sạch cặp lượt fallback ngoại tuyến trước khi gửi lên API');
+  AI_TUTOR.clearConfig();
+
+  // 4. Lab AI mode includes postConf slider & sendLabToJournal button when session exists
+  STORE.state = STORE.defaults();
+  STORE.state.aiSessions['lab:sc1'] = [{ role: 'user', text: 'U' }, { role: 'model', text: 'M', mode: 'AI' }];
+  UI.labTab = 'scenarios'; UI.labMode = 'ai'; UI.labScenarioId = 'sc1';
+  const labAiCalibHtml = UI.viewLab();
+  ok(labAiCalibHtml.includes('id="lb-post-conf"') && labAiCalibHtml.includes('data-act="sendLabToJournal"'), 'Chế độ Gia sư AI có thanh hiệu chỉnh độ chắc chắn và nút Gửi sang Nhật ký');
+
+  // 5. Active Recall empty state respects topic filter & resetRecallFilters
+  STORE.state = STORE.defaults();
+  UI.journalTab = 'recall'; UI.recallFilter = 'custom'; UI.recallTopicFilter = 'L1';
+  const rcEmptyFiltered = UI.viewJournal();
+  ok(rcEmptyFiltered.includes('Không có thẻ nào khớp bộ lọc hiện tại') && rcEmptyFiltered.includes('data-act="resetRecallFilters"'), 'Active Recall hiển thị đúng trạng thái rỗng theo bộ lọc chủ đề');
+  UI.resetRecallFilters();
+  ok(UI.recallFilter === 'all' && UI.recallTopicFilter === 'all', 'resetRecallFilters xóa sạch cả bộ lọc trạng thái và chủ đề');
+
+  // 6. STORE: MAX_CONTENT_PACKS cap (20), decryptBackup bad Base64 message, Anki TSV without BOM
+  STORE.state = STORE.defaults();
+  for (let i = 0; i < STORE.MAX_CONTENT_PACKS; i++) {
+    STORE.installContentPack(JSON.stringify({ id: 'cap_pk_' + i, name: 'Pack ' + i, concepts: [{ id: 'cap_c_' + i, cat: 'Logic', vi: 'C ' + i, en: 'C', origin: 'O', mech: 'M', confused: 'X', links: [] }] }));
+  }
+  let capRejected = false;
+  try {
+    STORE.installContentPack(JSON.stringify({ id: 'cap_pk_21', name: 'Pack 21', concepts: [{ id: 'cap_c_21', cat: 'Logic', vi: 'C 21', en: 'C', origin: 'O', mech: 'M', confused: 'X', links: [] }] }));
+  } catch (e) { capRejected = e.message.includes('20'); }
+  ok(capRejected, 'STORE.installContentPack chặn vượt quá giới hạn 20 gói ngay lúc cài');
+  STORE.reset();
+  let badB64Msg = '';
+  try { await STORE.decryptBackup(JSON.stringify({ logosEncrypted: true, version: 4, salt: '!!!bad!!!', iv: '!!!', ciphertext: '!!!' }), 'Pass12345!'); } catch (e) { badB64Msg = e.message; }
+  ok(badB64Msg.includes('Base64') || badB64Msg.includes('Web Crypto'), 'decryptBackup báo lỗi rõ ràng khi Base64 bị hỏng');
+  ok(!storeSrc3.includes("'\\uFEFF'") && storeSrc3.includes('_revokeUrlSoon'), 'store.js bỏ BOM trước #separator:tab và hoãn revokeObjectURL');
+
+  // 7. Venn SVG displays escaped user terms, SW same-origin waitUntil, forced-colors CSS & navigate('library', { sub: 'graph' })
+  const vennCustom = LOGIC.renderVennSVG(LOGIC.evaluateSyllogism('A', 'A', 'A', 1), 'Mèo <test>', 'Thú', 'Động vật');
+  ok(vennCustom.includes('S: Mèo &lt;test&gt;') && vennCustom.includes('M: Thú') && vennCustom.includes('P: Động vật'), 'renderVennSVG hiển thị tên tập S/M/P thực tế và escape an toàn');
+  ok(swSrc2.includes('event.waitUntil(netFirst.then(() => cacheWrite)'), 'sw.js bọc event.waitUntil cho cả nhánh cache same-origin');
+  ok(cssSrc3.includes('@media (forced-colors: active)') && !cssSrc3.includes('.prog-track'), 'CSS có khối @media (forced-colors: active) và đã dọn .prog-track thừa');
+  UI.navigate('library', { sub: 'graph' });
+  ok(STORE.state.view === 'library' && UI.libViewMode === 'graph', 'UI.navigate hỗ trợ opts.sub cho library (graph)');
+
+  section('Pha 19 (v3.8.0): Đồ họa Editorial, Icon SVG, 4 Biểu đồ SVG Nâng cấp, Chặng Lộ trình & Type Scale');
+  // 1. Crisp inline SVG icon system
+  ok(UI.icon('manifesto').includes('class="ui-ico"') && UI.icon('lab').includes('<svg') && UI.icon('sun').includes('<circle'), 'UI.icon() trả về bộ biểu tượng SVG nét đều đồng bộ');
+  // 2. Bayes 100-dot Natural Frequency waffle grid
+  UI.labTab = 'bayes'; UI.applyBayesPreset('bp_fraud');
+  const bayesWaffleHtml = UI.renderBayesOutput();
+  ok(bayesWaffleHtml.includes('class="bayes-waffle"') && (bayesWaffleHtml.match(/class="bw-(?:tp|fp)"/g) || []).length === 100, 'Mô phỏng Bayes có lưới 100 chấm Tần suất Tự nhiên (Waffle SVG)');
+  // 3. Venn diagram diagonal hatching for empty regions
+  const vennHatched = LOGIC.renderVennSVG(LOGIC.evaluateSyllogism('A', 'A', 'A', 1), 'S', 'M', 'P');
+  ok(vennHatched.includes('id="venn-hatch"') && vennHatched.includes('class="venn-empty"'), 'Biểu đồ Venn tô gạch chéo (hatching) cho các vùng rỗng bị loại trừ');
+  // 4. Knowledge Graph zoom controls & concentric guide rings
+  UI.libViewMode = 'graph'; UI.libCat = 'Tất cả'; UI.libSearch = '';
+  UI.setGraphZoom(1.7);
+  const kgZoomHtml = UI.renderKnowledgeGraph();
+  ok(UI.graphZoom === 1.7 && kgZoomHtml.includes('170%') && kgZoomHtml.includes('class="kg-guide"') && kgZoomHtml.includes('data-act="graphZoomIn"'), 'Đồ thị Tri thức SVG hỗ trợ phóng to/thu nhỏ và vòng dẫn hướng đồng tâm');
+  UI.setGraphZoom(1);
+  // 5. Heatmap weekday/month labels & editorial swatch legend
+  const hmHtmlEd = UI.renderRecallHeatmap();
+  ok(hmHtmlEd.includes('class="hm-label"') && hmHtmlEd.includes('class="hm-legend"') && hmHtmlEd.includes('T2'), 'Heatmap 91 ngày có nhãn thứ/tháng và chú giải ô màu editorial');
+  // 6. Manifesto 3-pillar strip & 4-phase syllabus grouping
+  ok(UI.viewManifesto().includes('class="pillars-grid"'), 'Trang Tư tưởng có dải 3 trụ cột editorial');
+  const pathPhasesHtml = UI.viewPath();
+  ok(pathPhasesHtml.includes('Chặng I') && pathPhasesHtml.includes('Chặng IV') && pathPhasesHtml.includes('class="phase-head"'), 'Lộ trình 14 phân hệ được chia thành 4 chặng trực quan');
+  // 7. Proportional type scale & tabular-nums in CSS
+  ok(cssSrc3.includes('calc(var(--base-fs)') && cssSrc3.includes('tabular-nums') && cssSrc3.includes('.chip-rail'), 'CSS dùng thang chữ tỷ lệ theo --base-fs, tabular-nums và .chip-rail');
+
+  section('Pha 20 (Prompt 1): Tách 3 tầng chỉ số, 6 Năng lực + Rubric 0–3, Chống đánh giá giả, Migration v2→v3 & Heatmap');
+  // 1. Empty state: all 6 competencies at Level 0, no progress bar drawn for Level 0
+  STORE.state = STORE.defaults();
+  const compEmpty = STORE.evaluateCompetencies();
+  ok(compEmpty.competencies.length === 6 && compEmpty.assessedCount === 0 && compEmpty.hasAnyAssessed === false, 'Trạng thái rỗng: 6/6 năng lực ở Mức 0 (Chưa đủ bằng chứng)');
+  const compPanelEmpty = UI.renderCompetencyPanel(false);
+  ok(compPanelEmpty.includes('Chưa đủ bằng chứng') && !compPanelEmpty.includes('<progress class="prog-bar"'), 'Không vẽ thanh/biểu đồ năng lực khi chưa đủ bằng chứng');
+
+  // 2. Anti-gaming: 14 empty completed lessons + 20 recall clicks + AI chat + j_seed => still 0 competency evidence
+  STORE.state = STORE.defaults();
+  STORE.state.completed = DATA.LESSON_ORDER.slice();
+  STORE.state.recallState = { rc1: { days: 1, streak: 0, reviews: 25, nextReview: 0, ease: 2.0, stability: 1, lapses: 5, lastReview: Date.now() } };
+  STORE.state.aiSessions = { 'lab:sc1': [{ role: 'user', text: 'A'.repeat(2000), mode: '', ts: 1 }, { role: 'model', text: 'B'.repeat(2000), mode: 'AI', ts: 2 }] };
+  const actGamed = STORE.calcLearningActivity();
+  const compGamed = STORE.evaluateCompetencies();
+  ok(actGamed.score === actGamed.outcomeScore && actGamed.score > 0 && compGamed.totalEvidences === 0 && compGamed.assessedCount === 0, 'Chống đánh giá giả: hoàn thành 14 bài trống, 25 lượt Recall, chat AI dài và j_seed tạo 0 bằng chứng năng lực');
+
+  // 3. >= 2 independent evidences rule & deduplication by sourceKey
+  STORE.state = STORE.defaults();
+  STORE.state.labAudits.sc1 = { stance: 'Lập trường A', premises: 'Dữ kiện X', conf: 70, postConf: 55, hidden: 'Giả định H1', steelman: 'Steelman S1', falsifier: 'Phản chứng F1', check: 'Kết luận điều chỉnh 1' };
+  STORE.save();
+  const comp1 = STORE.evaluateCompetencies();
+  const nl2One = comp1.competencies.find(c => c.id === 'c2_fact_infer');
+  const nl4One = comp1.competencies.find(c => c.id === 'c4_assumptions');
+  ok(nl2One.evidenceCount === 1 && nl2One.level === 0 && nl4One.evidenceCount === 1 && nl4One.level === 0, '1 bằng chứng độc lập vẫn giữ Mức 0 (chưa đủ ngưỡng >= 2)');
+  // Re-saving same sc1 must not inflate evidence count
+  STORE.state.labAudits.sc1.check = 'Chỉnh sửa lại cùng tình huống sc1';
+  STORE.save();
+  ok(STORE.evaluateCompetencies().competencies.find(c => c.id === 'c2_fact_infer').evidenceCount === 1, 'Lưu lặp lại cùng 1 tình huống (sourceKey) không cộng dồn số bằng chứng');
+  // Adding a 2nd independent scenario upgrades to Level 3
+  STORE.state.labAudits.sc2 = { stance: 'Lập trường B', premises: 'Dữ kiện Y', conf: 65, postConf: 50, hidden: 'Giả định H2', steelman: 'Steelman S2', falsifier: 'Phản chứng F2', check: 'Kết luận điều chỉnh 2' };
+  STORE.save();
+  const comp2 = STORE.evaluateCompetencies();
+  ok(comp2.competencies.find(c => c.id === 'c2_fact_infer').level === 3 && comp2.competencies.find(c => c.id === 'c4_assumptions').level === 3 && comp2.competencies.find(c => c.id === 'c3_falsifier').level === 3, 'Đủ >= 2 bằng chứng độc lập mức 3 nâng bậc hợp lệ lên Mức 3 (Thể hiện rõ)');
+
+  // 4. Corrupted/spoofed evidence & prototype keys rejected in STORE.normalize()
+  const badNorm = STORE.normalize({
+    schemaVersion: 2,
+    completed: ['L1', 'L2'],
+    challengeProgress: { constructor: { choice: 'invalid' }, ch1: { choice: 'valid_check', note: 'Kiểm tra TĐ1', revealed: true, matched: true, selfVerifiedCounter: true, updatedAt: 100 } },
+    competencyEvidence: [
+      { id: 'e1', competencyId: 'fake_comp', sourceType: 'lesson', sourceKey: 'x:1', rubricScore: 3 },
+      { id: 'e2', competencyId: 'c1_premises', sourceType: 'ai_chat', sourceKey: 'x:2', rubricScore: 3 },
+      { id: 'e3', competencyId: 'c1_premises', sourceType: 'lesson', sourceKey: 'x:3', rubricScore: 9 },
+      { id: 'e4', competencyId: 'c1_premises', sourceType: 'lesson', sourceKey: 'ext:ok1', rubricScore: 2, summary: 'Hợp lệ', date: '2026-12-09', verifiedBy: 'structural' }
+    ]
+  });
+  ok(badNorm.schemaVersion === STORE.SCHEMA_VERSION && badNorm.completed.join() === 'L1,L2' && !hasOwnKey(badNorm.challengeProgress, 'constructor') && hasOwnKey(badNorm.challengeProgress, 'ch1'), `Migration v2 → v${STORE.SCHEMA_VERSION} bảo toàn dữ liệu v2 và chặn khóa prototype trong challengeProgress`);
+  ok(badNorm.competencyEvidence.some(e => e.sourceKey === 'logic:ch1') && !badNorm.competencyEvidence.some(e => e.sourceKey === 'ext:ok1' || e.sourceType === 'ai_chat' || e.competencyId === 'fake_comp' || e.rubricScore > 3), 'STORE.normalize chỉ giữ bằng chứng gắn artifact thật và loại bỏ bằng chứng giả mạo (ext:ok1, ai_chat, ID sai, điểm ngoài 1..3)');
+
+  // 5. Logic Challenge persistence & Journal NL6 calibration (excluding j_seed)
+  STORE.state = STORE.defaults();
+  UI.setChallengeChoice('ch1', 'valid_check');
+  UI.revealChallenge('ch1');
+  UI.setChallengeChoice('ch2', 'invalid');
+  UI.revealChallenge('ch2');
+  const nl1AfterCh = STORE.evaluateCompetencies().competencies.find(c => c.id === 'c1_premises');
+  ok(STORE.state.challengeProgress.ch1.matched === true && nl1AfterCh.evidenceCount === 2 && nl1AfterCh.level === 2, 'Thử thách Logic bền hóa vào STORE và ghi nhận NL1 đạt Mức 2 sau 2 tình huống đúng');
+  STORE.state.journal.push(
+    { id: 'j_r1', date: '2026-12-09', topic: 'T1', before: 'A', beforeConf: 80, evidence: 'Nghiên cứu thực nghiệm mới 1', after: 'A1', afterConf: 60, falsifier: 'F1' },
+    { id: 'j_r2', date: '2026-12-09', topic: 'T2', before: 'B', beforeConf: 75, evidence: 'Bằng chứng đối chứng 2', after: 'B1', afterConf: 50, falsifier: 'F2' }
+  );
+  STORE.save();
+  ok(STORE.evaluateCompetencies().competencies.find(c => c.id === 'c6_calibration').level === 2, 'Nhật ký hiệu chỉnh thật (>=2 bản ghi có bằng chứng + điều kiện đổi ý) đạt NL6 Mức 2 (khóa trần C5 v4)');
+
+  // 6. Heatmap weekday alignment (every data-dow="1" cell must be Monday) & 0 inline style in new UI
+  const hmAligned = UI.renderRecallHeatmap();
+  const monMatches = Array.from(hmAligned.matchAll(/data-dow="1" data-date="(\d{4}-\d{2}-\d{2})"/g));
+  const allMonValid = monMatches.length >= 12 && monMatches.every(m => {
+    const [yy, mm, dd] = m[1].split('-').map(Number);
+    return new Date(yy, mm - 1, dd).getDay() === 1;
+  });
+  ok(allMonValid, `Heatmap 91 ngày căn đúng thứ thực tế (${monMatches.length} ô T2 đều đúng Thứ 2)`);
+  const prompt1Html = UI.renderCompetencyPanel(true) + UI.viewPath() + UI.viewLesson() + UI.viewLogic() + UI.viewLab() + UI.viewJournal();
+  ok(!/style=/.test(prompt1Html), 'Toàn bộ giao diện nâng cấp Prompt 1 giữ 0 inline style (strict CSP)');
+
+  section('Pha 21 (Prompt 2B): Liêm chính Học thuật, Metadata Nguồn 7 mức & 8 Trường hợp Kiểm chứng');
+  const slKeys = Object.keys(DATA.SOURCE_LEVELS || {});
+  ok(slKeys.length === 7 && ['PRIMARY', 'SECONDARY', 'INTERPRETATION', 'PARAPHRASE', 'DISPUTED', 'UNVERIFIED', 'FICTION'].every(k => slKeys.includes(k)), 'DATA.SOURCE_LEVELS đủ chuẩn 7 mức nguồn gốc');
+  ok(Object.keys(DATA.BADGES).length === 5, 'Giữ gọn đúng 5 nhãn nhận thức bề mặt DATA.BADGES (không chồng chéo nhãn)');
+  const qGoethe = DATA.HERITAGE_QUOTES.find(q => q.id === 'hq_goethe');
+  const qJames = DATA.HERITAGE_QUOTES.find(q => q.id === 'hq_james');
+  const qDiogenes = DATA.HERITAGE_QUOTES.find(q => q.id === 'hq_diogenes');
+  ok(qGoethe && qGoethe.sourceLevel === 'PRIMARY' && qGoethe.paraphraseLevel === 'PARAPHRASE' && qGoethe.origText.includes('Alles Gescheite ist schon gedacht worden') && qGoethe.sourceLabel.includes('1829'), 'Goethe tách bạch nguyên văn Đức 1829 (PRIMARY) và bản mở rộng (PARAPHRASE)');
+  ok(qJames && qJames.sourceLevel === 'UNVERIFIED' && qJames.origNote.includes('1906') && qJames.origNote.includes('Oldham'), 'William James ghi đúng bản in sớm nhất 1906 (Zion’s Herald / Oldham) và gắn UNVERIFIED');
+  ok(qDiogenes && qDiogenes.sourceLevel === 'UNVERIFIED', 'Diogenes gắn rõ UNVERIFIED (không có nguyên văn Hy Lạp cổ)');
+  const manHtml2 = UI.viewManifesto();
+  ok(manHtml2.includes('Apology</em> 38a') && manHtml2.includes('Alles Gescheite ist schon gedacht worden') && manHtml2.includes('1906') && manHtml2.includes('UNVERIFIED'), 'Manifesto cập nhật chuẩn xác Socrates 38a, Goethe Đức 1829, James 1906 và Diogenes UNVERIFIED');
+  ok(!manHtml2.includes('dán nhãn người khác nhanh hơn') && manHtml2.includes('West, Meserve'), 'Manifesto sửa lỗi suy diễn vượt phạm vi nghiên cứu gốc ở Bias Blind Spot');
+  ok(manHtml2.includes('công dân nam giới tự do') && !/style=/.test(manHtml2 + UI.viewHeritage()), 'Paideia đặt đúng bối cảnh polis cổ đại và toàn bộ giao diện giữ 0 inline style');
+  ok(DATA.HERITAGE_PROFILES.song_neo.aspects[2].t.includes('Trương Tải') && !DATA.HERITAGE_PROFILES.early_buddhism.aspects[1].t.includes('thực chứng'), 'Tống Nho bổ sung Trương Tải và Phật học không khoa học hóa giáo lý giải thoát');
+  ok(DATA.LESSONS.L4.refs.some(r => r.sepUrl === 'https://plato.stanford.edu/entries/socrates/') && DATA.HERITAGE_PROFILES.early_buddhism.refs.some(r => r.sepUrl === 'https://plato.stanford.edu/entries/buddha/'), 'Các liên kết SEP mới (Socrates, Buddha) tồn tại hợp lệ');
+
+  section('Pha 22 (Prompt 3 / v3.8.1): Minh bạch Dữ liệu, Siết CSP connect-src, Ẩn API Key DOM, URL Guard & Subpath PWA');
+  // 1. Strict CSP connect-src removes https://* wildcard
+  const idxHtml381 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  ok(!idxHtml381.includes('https://*') && idxHtml381.includes('https://generativelanguage.googleapis.com') && idxHtml381.includes('http://localhost:*'), 'CSP connect-src đã gỡ wildcard https://* và dùng danh sách tên miền chuẩn + localhost');
+  ok(idxHtml381.includes(`LOGOS v${PKG_VER}`) && idxHtml381.includes('data-a="privacy"'), `index.html đồng bộ v${PKG_VER} và có lối mở Minh bạch dữ liệu & Bảo mật`);
+
+  // 2. API Key never rendered into HTML DOM value attribute & endpoint allowlist works
+  AI_TUTOR.saveConfig('AIzaSecretKeyShouldNotRenderInDom123', 'gemini-2.5-flash', true, 'gemini');
+  UI.labTab = 'scenarios'; UI.labMode = 'ai'; UI.labScenarioId = 'sc1';
+  const labAiHtml381 = UI.viewLab();
+  ok(!labAiHtml381.includes('AIzaSecretKeyShouldNotRenderInDom123') && labAiHtml381.includes('Đã lưu khóa API'), 'API Key không bao giờ xuất hiện trong HTML thuộc tính value="" của DOM');
+  ok(AI_TUTOR.isAllowedEndpoint('https://api.openai.com/v1/chat/completions') && AI_TUTOR.isAllowedEndpoint('http://localhost:11434/v1/chat/completions') && !AI_TUTOR.isAllowedEndpoint('https://evil-exfil.example/v1/chat'), 'AI_TUTOR.isAllowedEndpoint nhận diện đúng nhà cung cấp chuẩn + localhost và cảnh báo domain lạ');
+  AI_TUTOR.clearConfig();
+
+  // 3. safeExternalUrl blocks javascript:/data:/http: and allows https://
+  ok(UI.safeExternalUrl('https://plato.stanford.edu/entries/kant/') === 'https://plato.stanford.edu/entries/kant/', 'safeExternalUrl cho phép https:// hợp lệ');
+  ok(UI.safeExternalUrl('javascript:alert(1)') === '' && UI.safeExternalUrl('data:text/html,<script>alert(1)</script>') === '' && UI.safeExternalUrl('http://insecure.example') === '', 'safeExternalUrl chặn tuyệt đối javascript:, data: và http:');
+
+  // 4. Privacy & Data Transparency modal renders truthful 3 groups (no false "100% riêng tư" claim)
+  let capturedModal381 = '';
+  const origOpenModal381 = UI.openModal;
+  UI.openModal = (h) => { capturedModal381 = h; };
+  UI.openBadgesModal('privacy');
+  UI.openModal = origOpenModal381;
+  ok(capturedModal381.includes('Minh bạch Dữ liệu & Bảo mật') && capturedModal381.includes('sessionStorage') && capturedModal381.includes('tiện ích mở rộng') && !capturedModal381.includes('100% riêng tư'), 'Hộp thoại Minh bạch Dữ liệu nêu đủ 3 nhóm trung thực và không tuyên bố 100% riêng tư giả');
+  ok(!/style=/.test(capturedModal381), 'Hộp thoại Minh bạch Dữ liệu giữ 0 inline style');
+
+  // 5. SW subpath, scoped cache, ignoreSearch & release docs exist
+  const sw381 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  ok(sw381.includes(`logos-v${PKG_VER}-static`) && sw381.includes(`logos-v${PKG_VER}-fonts`) && sw381.includes('ignoreSearch: true') && sw381.includes('self.registration'), `sw.js đồng bộ v${PKG_VER}, khoanh vùng scope subpath và hỗ trợ ignoreSearch cho điều hướng`);
+  ok(fs.existsSync(path.join(root, 'CHANGELOG.md')) && fs.existsSync(path.join(root, 'docs/audits/PRIVACY_DATA_TRANSPARENCY.md')) && fs.existsSync(path.join(root, 'docs/audits/RELEASE_CHECKLIST.md')), 'Đủ tài liệu phát hành CHANGELOG.md, PRIVACY_DATA_TRANSPARENCY.md và RELEASE_CHECKLIST.md');
+
+  section('Pha 23 (v4.0.0): Máy Kiểm định Phản ví dụ, Brier Score SVG, Toulmin SVG, Chống Lách, API Key Isolation & Pack Builder');
+  // 1. LOGIC.verifyCounterexample mathematical accuracy
+  const ceGood = LOGIC.verifyCounterexample(['P -> Q', 'Q'], 'P', { P: false, Q: true });
+  const ceBad = LOGIC.verifyCounterexample(['P -> Q', 'Q'], 'P', { P: true, Q: true });
+  ok(ceGood.ok && ceGood.isCounterexample === true && ceBad.ok && ceBad.isCounterexample === false, 'LOGIC.verifyCounterexample xác nhận đúng phản ví dụ và loại bỏ phép gán sai');
+
+  // 2. Challenge diagnosis locked after reveal + Engine-verified NL3 counterexample
+  STORE.state = STORE.defaults();
+  UI.challengeState = {};
+  UI.setChallengeChoice('ch2', 'valid_check');
+  UI.revealChallenge('ch2');
+  ok(STORE.state.challengeProgress.ch2.revealed === true && STORE.state.challengeProgress.ch2.matched === false, 'Chẩn đoán sai ban đầu được ghi nhận trung thực');
+  UI.setChallengeChoice('ch2', 'invalid');
+  ok(STORE.state.challengeProgress.ch2.choice === 'valid_check' && STORE.state.challengeProgress.ch2.matched === false, 'Khóa chẩn đoán sau khi đã mở lời giải — chống sửa đáp án nâng bậc NL1');
+  // Hồi quy: STORE.reset() phải mở khóa sạch trạng thái thử thách cũ (không rò từ UI.challengeState)
+  STORE.reset();
+  ok(UI.getChallengeProgress('ch2').revealed === false && UI.getChallengeProgress('ch2').choice === '', 'Sau STORE.reset(), getChallengeProgress không đọc lại trạng thái khóa cũ từ UI.challengeState');
+  UI.setChallengeChoice('ch2', 'valid_check');
+  UI.revealChallenge('ch2');
+  UI.toggleCounterVar('ch2', 'P', false);
+  UI.toggleCounterVar('ch2', 'Q', true);
+  UI.verifyCounterexample('ch2');
+  ok(STORE.state.challengeProgress.ch2.engineVerifiedCounter === true, 'Máy Logic xác nhận phản ví dụ ch2 và lưu engineVerifiedCounter = true');
+  UI.toggleCounterVar('ch3', 'P', true);
+  UI.toggleCounterVar('ch3', 'Q', true);
+  UI.verifyCounterexample('ch3');
+  const nl3Eng = STORE.evaluateCompetencies().competencies.find(c => c.id === 'c3_falsifier');
+  ok(nl3Eng.engineCount === 2 && nl3Eng.level === 3, '2 phản ví dụ được Máy Logic xác nhận nâng NL3 lên Mức 3 (verifiedBy: engine)');
+
+  // 3. Anti-gaming duplicate submit & j_seed exclusion from KPIs
+  STORE.state = STORE.defaults();
+  ok(UI.viewManifesto().includes('Nhật ký tư duy: <strong>0</strong>') && UI.renderCalibrationSummary().includes('0 bản ghi của bạn'), 'Bản ghi mẫu j_seed bị loại khỏi cả pulse-bar Manifesto lẫn thống kê Xu hướng hiệu chỉnh');
+  STORE.state.journal.push(
+    { id: 'j_dup1', date: '2026-12-09', topic: 'Cùng chủ đề', before: 'A', beforeConf: 80, evidence: 'Dữ kiện thật 1', after: 'B', afterConf: 50, falsifier: 'F' },
+    { id: 'j_dup2', date: '2026-12-09', topic: 'Cùng chủ đề', before: 'A', beforeConf: 80, evidence: 'Dữ kiện thật 1', after: 'B', afterConf: 50, falsifier: 'F' }
+  );
+  STORE.save();
+  ok(STORE.evaluateCompetencies().competencies.find(c => c.id === 'c6_calibration').evidenceCount === 1, 'Gửi trùng cùng nội dung Nhật ký không tạo thành 2 bằng chứng độc lập');
+
+  // 4. AI_TUTOR pre-flight CSP_BLOCKED check & cross-host key isolation
+  AI_TUTOR.saveConfig('AIzaCloudSecret', 'gemini-2.5-flash', true, 'gemini');
+  AI_TUTOR.saveConfig('sk-bad', 'gpt-4o-mini', true, 'openai_compat', 'https://evil-unlisted.example/v1/chat/completions');
+  let fetchCalledBlocked = 0;
+  const prevFetch23 = ctx.fetch;
+  ctx.fetch = async () => { fetchCalledBlocked++; throw new Error('Should not fetch'); };
+  const cspRes = await AI_TUTOR.callProvider('sys', [{ role: 'user', text: 'hi' }]);
+  ctx.fetch = prevFetch23;
+  ok(!cspRes.ok && cspRes.reason === 'CSP_BLOCKED' && fetchCalledBlocked === 0, 'AI_TUTOR chặn ngay endpoint ngoài CSP bằng CSP_BLOCKED mà không lãng phí retry');
+  AI_TUTOR.saveConfig('sk-openai-secret', 'gpt-4o-mini', true, 'openai_compat', 'https://api.openai.com/v1/chat/completions');
+  const prevGetEl23 = fakeDoc.getElementById;
+  const mockInputs23 = {
+    'ai-provider-input': { value: 'openai_compat' },
+    'ai-endpoint-input': { value: 'https://api.groq.com/openai/v1/chat/completions' },
+    'ai-model-input': { value: 'llama-3.3-70b-versatile' },
+    'ai-key-input': { value: '' },
+    'ai-clear-key': { checked: false },
+    'ai-session-only': { checked: true },
+    'ai-thinking-input': { value: 'medium' }
+  };
+  fakeDoc.getElementById = (id) => mockInputs23[id] || null;
+  UI.saveAiConfig();
+  fakeDoc.getElementById = prevGetEl23;
+  ok(AI_TUTOR.getApiKey() === '', 'Đổi máy chủ đích (OpenAI → Groq) trong openai_compat tự xóa khóa cũ chống rò rỉ');
+  AI_TUTOR.clearConfig();
+
+  // 5. Quantitative Calibration Lab (15 questions), Brier Score & Engine-verified NL6
+  ok(Array.isArray(DATA.CALIBRATION_QUESTIONS) && DATA.CALIBRATION_QUESTIONS.length === 15, 'Bộ câu hỏi Hiệu chỉnh Định lượng có đủ 15 câu đã kiểm chứng');
+  STORE.state = STORE.defaults();
+  UI.setCalConf(80);
+  DATA.CALIBRATION_QUESTIONS.slice(0, 10).forEach(q => UI.submitCalAnswer(q.id, q.answer));
+  const calSt = STORE.calcCalibrationStats(STORE.state);
+  const nl6Cal = STORE.evaluateCompetencies().competencies.find(c => c.id === 'c6_calibration');
+  ok(calSt.answeredCount === 10 && calSt.brierScore === 0.04 && nl6Cal.machinePracticeCount === 2 && nl6Cal.engineCount === 0 && nl6Cal.level === 2, 'Hiệu chỉnh định lượng tính đúng Brier Score (0.040), gắn 2 đợt machine_checked_practice và khóa trần NL6 Mức 2 (D-8/C5)');
+  UI.labTab = 'calibration';
+  const calHtml = UI.viewLab();
+  UI.labTab = 'custom';
+  const toulminHtml = UI.viewLab();
+  ok(calHtml.includes('class="cal-svg"') && toulminHtml.includes('class="toulmin-svg"') && !/style=/.test(calHtml + toulminHtml), 'Biểu đồ Calibration Curve SVG và Sơ đồ Toulmin SVG render sạch 0 inline style');
+
+  // 6. renderSafeMd fenced code & blockquote + 100% sourceLevel coverage + schema v3->v4 migration
+  const md4 = UI.renderSafeMd('> Trích dẫn\n```\nP -> Q <script>x</script>\n```');
+  ok(md4.includes('<blockquote class="md-quote">') && md4.includes('<pre class="md-pre"><code>') && !md4.includes('<script>'), 'renderSafeMd hỗ trợ blockquote và khối mã ``` an toàn XSS');
+  const allLessonRefsTagged = Object.values(DATA.LESSONS).every(l => Array.isArray(l.refs) && l.refs.every(r => hasOwnKey(DATA.SOURCE_LEVELS, r.sourceLevel)));
+  const allHerRefsTagged = Object.values(DATA.HERITAGE_PROFILES).every(p => Array.isArray(p.refs) && p.refs.every(r => hasOwnKey(DATA.SOURCE_LEVELS, r.sourceLevel)));
+  ok(allLessonRefsTagged && allHerRefsTagged, '100% tài liệu tham khảo ở 14 bài học và 10 hồ sơ Di sản đều có sourceLevel chuẩn');
+  const migV3to4 = STORE.migrate({ schemaVersion: 3, completed: ['L1'] });
+  ok(migV3to4.schemaVersion === 4 && migV3to4.calibrationAnswers && typeof migV3to4.calibrationAnswers === 'object', 'Migration v3 → v4 nâng cấp an toàn không phá hủy');
 
   console.log(`\n${pass} đạt, ${fail} lỗi`);
   process.exit(fail ? 1 : 0);
