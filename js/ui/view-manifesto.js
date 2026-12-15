@@ -19,19 +19,31 @@ Object.assign(UI, {
           heritage: { label: 'Di sản & Đạo đức Trí tuệ', lessons: ['L4', 'L9', 'L14'], tool: 'heritage', toolLabel: 'Di sản Tư tưởng' }
         };
         const hasActivity = s.completed.length > 0 || artifacts > 0 || Object.keys(s.recallState).length > 0;
+        const f10Saved = ob && ob.first10 && typeof ob.first10 === 'object' ? ob.first10 : null;
+        if (this.first10Open) {
+          return this.renderFirst10Experience();
+        }
         if (!hasActivity && !ob.done) {
           const picked = ob.goal && goalTracks[ob.goal];
           return `
             <div class="vbar-primary stack-sm gap-10">
               <div class="between">
                 <div>
-                  <span class="kicker c-accent">Khởi động Thích ứng</span>
-                  <h3 class="t-17 mt-2">Bạn muốn rèn kỹ năng nào trước?</h3>
+                  <span class="kicker c-accent">Khởi động Thích ứng · 10 phút đầu</span>
+                  <h3 class="t-17 mt-2">Thử ngay một tình huống thực tế trước khi đọc lý thuyết</h3>
                 </div>
                 <button type="button" class="link-btn muted t-12" data-act="dismissOnboarding">Bỏ qua</button>
               </div>
-              <div class="row gap-6">
-                ${Object.entries(goalTracks).map(([k, t]) => `<button type="button" id="ob-goal-${UI.esc(k)}" class="btn btn-sm ${ob.goal === k ? 'btn-primary' : ''}" data-act="setOnboardingGoal" data-a="${UI.esc(k)}">${this.esc(t.label)}</button>`).join('')}
+              <p class="muted t-13">Không cần thuộc thuật ngữ học thuật. Trong 10 phút, bạn sẽ đi qua 4 bước: đưa ra nhận định, kiểm tra dữ kiện còn thiếu, tự phản biện và cập nhật mức chắc chắn.</p>
+              <div class="row gap-8">
+                <button type="button" id="btn-start-first10" class="btn btn-primary btn-sm" data-act="openFirst10">${f10Saved && f10Saved.completed ? 'Xem lại bài thử 10 phút →' : (f10Saved ? 'Tiếp tục bài thử 10 phút →' : 'Bắt đầu bài thử 10 phút →')}</button>
+              </div>
+              <hr class="hairline" />
+              <div class="stack-sm gap-6">
+                <div class="muted t-12">Hoặc chọn ngay kỹ năng bạn muốn rèn trước:</div>
+                <div class="row gap-6">
+                  ${Object.entries(goalTracks).map(([k, t]) => `<button type="button" id="ob-goal-${UI.esc(k)}" class="btn btn-sm ${ob.goal === k ? 'btn-primary' : ''}" data-act="setOnboardingGoal" data-a="${UI.esc(k)}">${this.esc(t.label)}</button>`).join('')}
+                </div>
               </div>
               ${picked ? `
                 <div class="ed-sub gap-8 t-135">
@@ -41,11 +53,18 @@ Object.assign(UI, {
                     <button type="button" class="btn btn-sm" data-act="navigate" data-a="${UI.esc(picked.tool)}">Mở ${this.esc(picked.toolLabel)}</button>
                   </div>
                 </div>
-              ` : '<p class="muted t-125">Chọn 1 mục tiêu để gợi ý thứ tự bài học phù hợp (có thể đổi bất cứ lúc nào).</p>'}
+              ` : ''}
             </div>
           `;
         }
-        if (!hasActivity) return '';
+        if (!hasActivity) {
+          return `
+            <div class="vbar-soft between gap-8">
+              <span class="muted t-125">${f10Saved && f10Saved.completed ? 'Đã hoàn thành bài trải nghiệm 10 phút đầu.' : 'Muốn thử nhanh 1 tình huống thực tế trong 10 phút?'}</span>
+              <button type="button" id="btn-start-first10" class="btn btn-sm" data-act="openFirst10">${f10Saved && f10Saved.completed ? 'Xem lại bài 10 phút' : 'Mở bài thử 10 phút →'}</button>
+            </div>
+          `;
+        }
 
         const act = STORE.calcLearningActivity(s);
         const comp = STORE.evaluateCompetencies(s);
@@ -55,8 +74,10 @@ Object.assign(UI, {
         const dueCards = STORE.dueRecallCount();
         const nextId = DATA.LESSON_ORDER.find(id => !s.completed.includes(id));
         const compBadgeText = comp.hasAnyAssessed
-          ? `${comp.assessedCount}/6 năng lực (≥2 bằng chứng)`
-          : 'Chưa đủ bằng chứng';
+          ? (comp.demonstratedCount > 0
+            ? `${comp.assessedCount}/6 năng lực (${comp.demonstratedCount} máy kiểm chứng)`
+            : `${comp.assessedCount}/6 năng lực (tự đánh giá / luyện tập)`)
+          : 'Chưa đủ dữ liệu thực hành';
 
         return `
           <div class="vbar-soft stack-sm gap-10">
@@ -81,6 +102,7 @@ Object.assign(UI, {
                 <button type="button" class="btn btn-sm" data-act="navigate" data-a="logic">Xưởng Logic</button>
                 <button type="button" class="btn btn-sm" data-act="navigate" data-a="lab">Thinking Lab</button>
                 <button type="button" class="btn btn-sm" data-act="navigate" data-a="journal">Nhật ký</button>
+                <button type="button" id="btn-start-first10" class="btn btn-sm" data-act="openFirst10">${f10Saved && f10Saved.completed ? 'Xem lại bài 10 phút' : 'Bài thử 10 phút'}</button>
               </div>
             `}
           </div>
@@ -162,6 +184,377 @@ Object.assign(UI, {
         STORE.state.onboarding = Object.assign({}, STORE.state.onboarding || {}, { done: true });
         STORE.save();
         this.render();
+      },
+
+      _getFirst10Draft() {
+        if (!this.first10Draft) {
+          const saved = STORE.state && STORE.state.onboarding && STORE.state.onboarding.first10;
+          this.first10Draft = saved && typeof saved === 'object'
+            ? {
+                step: saved.step || 1,
+                stance: saved.stance || '',
+                initConf: Number.isFinite(Number(saved.initConf)) ? Number(saved.initConf) : 70,
+                reason: String(saved.reason || ''),
+                checks: Array.isArray(saved.checks) ? saved.checks.slice() : [],
+                selfCritique: String(saved.selfCritique || ''),
+                changeCondition: String(saved.changeCondition || ''),
+                postConf: Number.isFinite(Number(saved.postConf)) ? Number(saved.postConf) : 60,
+                conclusion: String(saved.conclusion || ''),
+                completed: !!saved.completed,
+                completedAt: Number(saved.completedAt) || 0,
+                sentToJournal: !!saved.sentToJournal
+              }
+            : {
+                step: 1,
+                stance: '',
+                initConf: 70,
+                reason: '',
+                checks: [],
+                selfCritique: '',
+                changeCondition: '',
+                postConf: 60,
+                conclusion: '',
+                completed: false,
+                completedAt: 0,
+                sentToJournal: false
+              };
+        }
+        return this.first10Draft;
+      },
+
+      _captureFirst10Inputs() {
+        const d = this._getFirst10Draft();
+        const rEl = typeof document !== 'undefined' ? document.getElementById('f10-reason') : null;
+        if (rEl) d.reason = rEl.value;
+        const scEl = typeof document !== 'undefined' ? document.getElementById('f10-self-critique') : null;
+        if (scEl) d.selfCritique = scEl.value;
+        const ccEl = typeof document !== 'undefined' ? document.getElementById('f10-change-cond') : null;
+        if (ccEl) d.changeCondition = ccEl.value;
+        const conEl = typeof document !== 'undefined' ? document.getElementById('f10-conclusion') : null;
+        if (conEl) d.conclusion = conEl.value;
+        return d;
+      },
+
+      openFirst10() {
+        this._getFirst10Draft();
+        this.first10Open = true;
+        this.render();
+      },
+
+      closeFirst10() {
+        this._captureFirst10Inputs();
+        this.first10Open = false;
+        this.render();
+      },
+
+      setFirst10Step(step) {
+        const d = this._captureFirst10Inputs();
+        const next = Math.max(1, Math.min(4, Math.round(Number(step) || 1)));
+        if (next > 1 && !d.stance) {
+          this.toast('Hãy chọn nhận định ban đầu trước khi sang bước kiểm tra dữ kiện.');
+          return;
+        }
+        d.step = next;
+        this.render();
+      },
+
+      setFirst10Stance(stance) {
+        const d = this._captureFirst10Inputs();
+        d.stance = ['buy', 'skeptical', 'unsure'].includes(stance) ? stance : '';
+        this.render({ preserveFocus: true });
+      },
+
+      setFirst10Conf(which, val) {
+        const d = this._captureFirst10Inputs();
+        const c = [50, 60, 70, 80, 90].includes(val) ? val : 70;
+        if (which === 'post') d.postConf = c;
+        else d.initConf = c;
+        this.render({ preserveFocus: true });
+      },
+
+      toggleFirst10Check(key) {
+        const d = this._captureFirst10Inputs();
+        const valid = ['control_group', 'sample_bias', 'subjective_measure', 'natural_fallacy'];
+        if (!valid.includes(key)) return;
+        const idx = d.checks.indexOf(key);
+        if (idx >= 0) d.checks.splice(idx, 1);
+        else d.checks.push(key);
+        this.render({ preserveFocus: true });
+      },
+
+      completeFirst10() {
+        const d = this._captureFirst10Inputs();
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
+        if (!d.stance) {
+          d.step = 1;
+          this.toast('Hãy chọn nhận định ban đầu ở Bước 1 trước khi hoàn tất.');
+          this.render();
+          return;
+        }
+        if (STORE.isReadOnly && STORE.isReadOnly()) {
+          this.toast('Ứng dụng đang ở chế độ chỉ đọc: giữ nguyên nội dung bạn đang nhập, chưa thể ghi vào kho.');
+          return;
+        }
+        const snapshot = Object.assign({}, d, {
+          checks: d.checks.slice(),
+          step: 4,
+          completed: true,
+          completedAt: Date.now()
+        });
+        const prevOb = STORE.state.onboarding ? JSON.parse(JSON.stringify(STORE.state.onboarding)) : { goal: '', done: false, first10: null };
+        STORE.state.onboarding = Object.assign({}, prevOb, { first10: snapshot });
+        const saveRes = STORE.save();
+        const p = saveRes && saveRes.commitPromise ? saveRes.commitPromise : Promise.resolve({ ok: true, idbOk: true });
+        p.then(res => {
+          if (res && res.ok === false) {
+            STORE.state.onboarding = prevOb;
+            this.toast('Lưu chưa hoàn tất — nội dung bài thử vẫn được giữ nguyên trong biểu mẫu.');
+            this.render();
+            return;
+          }
+          this.first10Draft = Object.assign({}, snapshot);
+          this.toast('Đã hoàn tất và lưu bài trải nghiệm 10 phút đầu!');
+          this.render();
+        });
+      },
+
+      resetFirst10() {
+        this.first10Draft = {
+          step: 1,
+          stance: '',
+          initConf: 70,
+          reason: '',
+          checks: [],
+          selfCritique: '',
+          changeCondition: '',
+          postConf: 60,
+          conclusion: '',
+          completed: false,
+          completedAt: 0,
+          sentToJournal: false
+        };
+        this.render();
+      },
+
+      sendFirst10ToJournal() {
+        const d = this._captureFirst10Inputs();
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
+        if (STORE.isReadOnly && STORE.isReadOnly()) {
+          this.toast('Ứng dụng đang ở chế độ chỉ đọc: chưa thể gửi sang Nhật ký.');
+          return;
+        }
+        const stanceMap = {
+          buy: 'Nghiêng về tin quảng cáo và cân nhắc mua',
+          skeptical: 'Nghi ngờ quảng cáo, chưa đủ cơ sở',
+          unsure: 'Chưa chắc chắn, cần thêm dữ kiện'
+        };
+        const topic = 'Quảng cáo viên uống “BrainBoost” (Bài 10 phút đầu)';
+        const beforeText = `${stanceMap[d.stance] || 'Chưa chọn'}${d.reason.trim() ? ` — ${d.reason.trim()}` : ''}`;
+        const afterText = d.conclusion.trim() || d.selfCritique.trim() || `Đã rà ${d.checks.length}/4 dữ kiện còn thiếu và cập nhật mức chắc chắn từ ${d.initConf}% sang ${d.postConf}%.`;
+        const evText = d.checks.length > 0
+          ? `Phát hiện ${d.checks.length}/4 dữ kiện thiếu trong quảng cáo (nhóm đối chứng, cách chọn mẫu, thước đo chủ quan, lập luận “tự nhiên = an toàn”).`
+          : 'Tự rà soát lại tuyên bố của quảng cáo.';
+        const entry = {
+          id: 'j_f10_' + Date.now(),
+          date: STORE.localDateKey(),
+          topic,
+          before: beforeText,
+          beforeConf: d.initConf,
+          evidence: evText,
+          after: afterText,
+          afterConf: d.postConf,
+          falsifier: d.changeCondition.trim(),
+          originKey: 'first10_brainboost'
+        };
+        const prevJournal = Array.isArray(STORE.state.journal) ? STORE.state.journal.slice() : [];
+        const prevSentDraft = !!d.sentToJournal;
+        const hadStateF10 = !!(STORE.state.onboarding && STORE.state.onboarding.first10);
+        const prevSentState = hadStateF10 ? !!STORE.state.onboarding.first10.sentToJournal : false;
+
+        if (!Array.isArray(STORE.state.journal)) STORE.state.journal = [];
+        const existingIdx = STORE.state.journal.findIndex(j => j && j.originKey === 'first10_brainboost');
+        if (existingIdx >= 0) STORE.state.journal[existingIdx] = entry;
+        else STORE.state.journal.unshift(entry);
+        if (hadStateF10) {
+          STORE.state.onboarding.first10.sentToJournal = true;
+        }
+        const saveRes = STORE.save();
+        if (saveRes && saveRes.blocked) {
+          STORE.state.journal = prevJournal;
+          if (hadStateF10 && STORE.state.onboarding && STORE.state.onboarding.first10) {
+            STORE.state.onboarding.first10.sentToJournal = prevSentState;
+          }
+          d.sentToJournal = prevSentDraft;
+          this.render();
+          return;
+        }
+        const p = saveRes && saveRes.commitPromise ? saveRes.commitPromise : Promise.resolve({ ok: true, idbOk: true });
+        p.then(res => {
+          if (res && res.ok === false) {
+            STORE.state.journal = prevJournal;
+            if (hadStateF10 && STORE.state.onboarding && STORE.state.onboarding.first10) {
+              STORE.state.onboarding.first10.sentToJournal = prevSentState;
+            }
+            d.sentToJournal = prevSentDraft;
+            this.toast('Gửi sang Nhật ký chưa hoàn tất — nội dung bài thử vẫn được giữ nguyên để bạn thử lại.');
+            this.render();
+            return;
+          }
+          d.sentToJournal = true;
+          this.toast('Đã gửi bài thử 10 phút vào Nhật ký Hiệu chỉnh niềm tin.');
+          this.render();
+        });
+      },
+
+      renderFirst10Experience() {
+        const d = this._getFirst10Draft();
+        const confSteps = [50, 60, 70, 80, 90];
+        const stanceOptions = [
+          { id: 'buy', label: 'Tin và cân nhắc mua' },
+          { id: 'skeptical', label: 'Nghi ngờ, chưa đủ cơ sở' },
+          { id: 'unsure', label: 'Chưa chắc chắn' }
+        ];
+        const checkItems = [
+          {
+            id: 'control_group',
+            label: 'Có nhóm đối chứng (không uống hoặc uống giả dược) để so sánh không?',
+            hint: 'Không có nhóm so sánh thì không biết người dùng tỉnh táo hơn do viên uống, do ngủ ngon hơn hay do hiệu ứng kỳ vọng (Bài L12).'
+          },
+          {
+            id: 'sample_bias',
+            label: '200 người khảo sát được chọn thế nào (người hài lòng tự điền hay chọn ngẫu nhiên)?',
+            hint: 'Nếu chỉ hỏi khách hàng còn tiếp tục dùng hoặc tự nguyện phản hồi, tỷ lệ 85% dễ bị lệch mạnh (Bài L13).'
+          },
+          {
+            id: 'subjective_measure',
+            label: '“Cảm thấy tỉnh táo hơn” được đo bằng gì, hay chỉ là cảm giác chủ quan?',
+            hint: 'Cảm giác nhất thời trong 7 ngày khác với hiệu quả tập trung đo được một cách khách quan và bền vững (Bài L6).'
+          },
+          {
+            id: 'natural_fallacy',
+            label: '“100% tự nhiên” có tự động đồng nghĩa với “hoàn toàn an toàn” không?',
+            hint: 'Nhiều chất tự nhiên vẫn có liều gây hại hoặc tương tác thuốc; “tự nhiên” không thay thế bằng chứng an toàn (Bài L2).'
+          }
+        ];
+        const stepLabels = ['1. Nhận định', '2. Kiểm tra dữ kiện', '3. Tự phản biện', '4. Cập nhật'];
+        const deltaConf = d.postConf - d.initConf;
+        const deltaText = deltaConf === 0 ? 'Giữ nguyên mức chắc chắn' : (deltaConf > 0 ? `Tăng +${deltaConf}%` : `Giảm ${deltaConf}%`);
+
+        let bodyHtml = '';
+        if (d.step === 1) {
+          bodyHtml = `
+            <div class="stack-sm gap-8">
+              <div class="flabel">Bước 1/4 · Phản ứng ban đầu của bạn với quảng cáo này là gì?</div>
+              <div class="row gap-6">
+                ${stanceOptions.map(op => `<button type="button" id="f10-stance-${this.esc(op.id)}" class="btn btn-sm ${d.stance === op.id ? 'btn-primary' : ''}" data-act="setFirst10Stance" data-a="${this.esc(op.id)}">${this.esc(op.label)}</button>`).join('')}
+              </div>
+              <div class="flabel mt-4">Bạn chắc chắn bao nhiêu % về nhận định ban đầu này?</div>
+              <div class="row gap-6">
+                ${confSteps.map(c => `<button type="button" id="f10-init-conf-${this.esc(c)}" class="btn btn-sm ${d.initConf === c ? 'btn-primary' : ''}" data-act="setFirst10Conf" data-a="init" data-b="${this.esc(c)}">${c}%</button>`).join('')}
+              </div>
+              <label class="flabel mt-4" for="f10-reason">Lý do ngắn gọn (tùy chọn, 1 câu):</label>
+              <textarea id="f10-reason" class="textarea textarea-xs" placeholder="Ví dụ: Con số 85% trên 200 người nghe khá thuyết phục, hoặc thấy thiếu nguồn kiểm chứng...">${this.esc(d.reason)}</textarea>
+              <div class="between pt-4">
+                <span class="muted t-12">Ước tính: ~2 phút</span>
+                <button type="button" id="f10-next-2" class="btn btn-primary btn-sm" data-act="setFirst10Step" data-a="2">Tiếp: Kiểm tra dữ kiện →</button>
+              </div>
+            </div>
+          `;
+        } else if (d.step === 2) {
+          bodyHtml = `
+            <div class="stack-sm gap-8">
+              <div class="flabel">Bước 2/4 · Quảng cáo trên còn bỏ ngỏ những dữ kiện nào? (Chọn tất cả ý bạn thấy còn thiếu)</div>
+              <div class="stack-sm gap-6">
+                ${checkItems.map(item => {
+                  const picked = d.checks.includes(item.id);
+                  return `
+                    <div class="panel stack-sm gap-4">
+                      <div class="between gap-6">
+                        <span class="t-135 fw-600 c-ink">${this.esc(item.label)}</span>
+                        <button type="button" id="f10-chk-${this.esc(item.id)}" class="btn btn-sm shrink-0 ${picked ? 'btn-primary' : ''}" data-act="toggleFirst10Check" data-a="${this.esc(item.id)}">${picked ? 'Đã chọn ✓' : 'Đánh dấu thiếu'}</button>
+                      </div>
+                      ${picked ? `<div class="muted t-125">${this.esc(item.hint)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="muted t-125">Bạn đã phát hiện <strong>${d.checks.length}/4</strong> câu hỏi dữ kiện quan trọng mà quảng cáo chưa trả lời.</div>
+              <div class="between pt-4">
+                <button type="button" class="btn btn-sm" data-act="setFirst10Step" data-a="1">← Quay lại Bước 1</button>
+                <button type="button" id="f10-next-3" class="btn btn-primary btn-sm" data-act="setFirst10Step" data-a="3">Tiếp: Tự phản biện →</button>
+              </div>
+            </div>
+          `;
+        } else if (d.step === 3) {
+          bodyHtml = `
+            <div class="stack-sm gap-8">
+              <div class="flabel">Bước 3/4 · Tự phản biện chính mình (không cần đúng ngay, chỉ cần trung thực)</div>
+              <label class="t-13 fw-600 c-ink" for="f10-self-critique">1. Giả sử nhận định ban đầu của bạn bị lệch — đâu có thể là điểm mù lớn nhất?</label>
+              <textarea id="f10-self-critique" class="textarea textarea-xs" placeholder="Ví dụ: Mình dễ bị ấn tượng bởi con số 85% / hoặc mình bác bỏ quá nhanh mà chưa xem họ có công bố nghiên cứu thật không...">${this.esc(d.selfCritique)}</textarea>
+              <label class="t-13 fw-600 c-ink" for="f10-change-cond">2. Bằng chứng cụ thể nào sẽ khiến bạn đổi ý?</label>
+              <textarea id="f10-change-cond" class="textarea textarea-xs" placeholder="Ví dụ: Một thử nghiệm có nhóm giả dược độc lập công bố rõ cỡ mẫu, cách đo và tác dụng phụ...">${this.esc(d.changeCondition)}</textarea>
+              <div class="between pt-4">
+                <button type="button" class="btn btn-sm" data-act="setFirst10Step" data-a="2">← Quay lại Bước 2</button>
+                <button type="button" id="f10-next-4" class="btn btn-primary btn-sm" data-act="setFirst10Step" data-a="4">Tiếp: Cập nhật mức chắc chắn →</button>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="stack-sm gap-8">
+              <div class="flabel">Bước 4/4 · Sau khi kiểm tra dữ kiện và tự phản biện, mức chắc chắn hiện tại của bạn là bao nhiêu?</div>
+              <div class="row gap-6">
+                ${confSteps.map(c => `<button type="button" id="f10-post-conf-${this.esc(c)}" class="btn btn-sm ${d.postConf === c ? 'btn-primary' : ''}" data-act="setFirst10Conf" data-a="post" data-b="${this.esc(c)}">${c}%</button>`).join('')}
+              </div>
+              <label class="flabel mt-4" for="f10-conclusion">Kết luận ngắn của bạn sau 4 bước (1–2 câu):</label>
+              <textarea id="f10-conclusion" class="textarea textarea-xs" placeholder="Ví dụ: Chưa mua vội; cần hỏi thêm dữ liệu so sánh và nguồn kiểm định độc lập...">${this.esc(d.conclusion)}</textarea>
+              <div class="between pt-4">
+                <button type="button" class="btn btn-sm" data-act="setFirst10Step" data-a="3">← Quay lại Bước 3</button>
+                <button type="button" id="f10-complete-btn" class="btn btn-primary btn-sm" data-act="completeFirst10">Hoàn tất bài thử 10 phút ✓</button>
+              </div>
+              ${d.completed ? `
+                <div class="ed-sub stack-sm gap-8 mt-4">
+                  <div class="between">
+                    <strong class="t-14 c-ink">Tóm tắt buổi trải nghiệm 10 phút đầu</strong>
+                    <span class="badge b-verified">Đã lưu</span>
+                  </div>
+                  <div class="t-13">
+                    Mức chắc chắn: <strong>${d.initConf}% → ${d.postConf}%</strong> (${this.esc(deltaText)}) · Dữ kiện còn thiếu đã phát hiện: <strong>${d.checks.length}/4</strong>.
+                  </div>
+                  <p class="muted t-125">Bạn vừa đi qua đúng vòng lặp cốt lõi của LOGOS: nhận định → soi dữ kiện thiếu → tự phản biện → cập nhật độ chắc chắn. Từ đây bạn có thể học sâu theo từng bài mà không bị ngợp thuật ngữ.</p>
+                  <div class="row gap-6">
+                    <button type="button" id="f10-send-journal" class="btn btn-sm" data-act="sendFirst10ToJournal">${d.sentToJournal ? 'Cập nhật lại vào Nhật ký' : 'Lưu vào Nhật ký Hiệu chỉnh'}</button>
+                    <button type="button" class="btn btn-primary btn-sm" data-act="openLesson" data-a="L1">Bắt đầu Bài 1 (L1) →</button>
+                    <button type="button" class="btn btn-sm" data-act="resetFirst10">Làm lại</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        return `
+          <section class="vbar-primary stack-md" aria-label="Bài trải nghiệm 10 phút đầu">
+            <div class="between gap-8">
+              <div>
+                <span class="kicker c-accent">Trải nghiệm 10 phút đầu · Không cần thuộc thuật ngữ</span>
+                <h3 class="t-17 mt-2">Tình huống thực tế: Quảng cáo viên uống “BrainBoost”</h3>
+              </div>
+              <button type="button" class="link-btn muted t-12 shrink-0" data-act="closeFirst10">Thu gọn</button>
+            </div>
+            <blockquote class="epigraph m-0">
+              “Khảo sát 200 người dùng cho thấy 85% cảm thấy tỉnh táo hơn sau 7 ngày! Chuyên gia khuyên dùng — 100% thảo dược tự nhiên nên hoàn toàn an toàn.”
+            </blockquote>
+            <div class="row gap-6">
+              ${stepLabels.map((lbl, idx) => {
+                const n = idx + 1;
+                return `<button type="button" class="chip ${d.step === n ? 'btn-primary' : ''}" data-act="setFirst10Step" data-a="${this.esc(n)}">${this.esc(lbl)}</button>`;
+              }).join('')}
+            </div>
+            <progress class="prog-bar" value="${d.step}" max="4" aria-label="Bước ${d.step} trên 4"></progress>
+            ${bodyHtml}
+          </section>
+        `;
       },
 
       revealHomeRecall() {
@@ -452,6 +845,7 @@ Object.assign(UI, {
       },
 
       saveManifestoReflection(qId) {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         const q = DATA.MANIFESTO_QUESTIONS.find(x => x.id === qId);
         const text = (document.getElementById('mq-input-' + qId)?.value || '').trim();
         if (!text) {

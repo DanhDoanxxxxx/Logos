@@ -1486,7 +1486,7 @@ const section = t => console.log('• ' + t);
   AI_TUTOR.clearConfig();
 
   // 5. Quantitative Calibration Lab (15 questions), Brier Score & Engine-verified NL6
-  ok(Array.isArray(DATA.CALIBRATION_QUESTIONS) && DATA.CALIBRATION_QUESTIONS.length === 15, 'Bộ câu hỏi Hiệu chỉnh Định lượng có đủ 15 câu đã kiểm chứng');
+  ok(Array.isArray(DATA.CALIBRATION_QUESTIONS) && DATA.CALIBRATION_QUESTIONS.length >= 15, 'Bộ câu hỏi Hiệu chỉnh Định lượng có tối thiểu 15 câu đã kiểm chứng');
   STORE.state = STORE.defaults();
   UI.setCalConf(80);
   DATA.CALIBRATION_QUESTIONS.slice(0, 10).forEach(q => UI.submitCalAnswer(q.id, q.answer));

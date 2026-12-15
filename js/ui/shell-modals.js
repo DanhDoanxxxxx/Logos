@@ -133,37 +133,50 @@ Object.assign(UI, {
         const remainingLessons = Math.max(0, act.totalLessons - act.completedCount);
         const rubricLevels = [0, 1, 2, 3].map(lvl => DATA.COMPETENCY_RUBRIC[lvl]).filter(Boolean);
 
+        const formatSourceMix = (c) => {
+          const parts = [];
+          if (c.engineCount) parts.push(`Máy kiểm chứng: ${c.engineCount}`);
+          if (c.machinePracticeCount) parts.push(`Máy chấm luyện tập: ${c.machinePracticeCount}`);
+          if (c.selfReportedCount) parts.push(`Tự đánh giá: ${c.selfReportedCount}`);
+          return parts.length ? parts.join(' · ') : 'Chưa có lượt thực hành';
+        };
+
         const cardsHtml = comp.competencies.map(c => `
           <div class="comp-card">
             <div class="between gap-6">
               <span class="ed-meta c-accent">${this.esc(c.code)}</span>
-              <span class="badge ${this.esc(c.rubric.cls)}">${this.esc(c.rubric.code)} · ${this.esc(c.rubric.label)}</span>
+              <div class="row gap-6">
+                ${c.hasEnoughData ? `<span class="badge ${this.esc(c.verificationCls)}">${this.esc(c.verificationLabel)}</span>` : ''}
+                <span class="badge ${this.esc(c.rubric.cls)}">${this.esc(c.rubric.code)} · ${this.esc(c.rubric.label)}</span>
+              </div>
             </div>
             <div class="t-14 fw-600 c-ink">${this.esc(c.name)}</div>
             <p class="muted t-12">${this.esc(c.criteria)}</p>
             ${c.hasEnoughData ? `
               <div class="stack-sm gap-4">
                 <div class="between t-12">
-                  <span class="muted">Bằng chứng độc lập: <strong>${c.evidenceCount}</strong> (TB rubric: ${c.avgScore.toFixed(1)}/3${c.engineCount ? ` · Máy xác nhận: <strong>${c.engineCount}</strong>` : ''})</span>
+                  <span class="muted">Lượt thực hành: <strong>${c.evidenceCount}</strong> (TB rubric: ${c.avgScore.toFixed(1)}/3 · ${this.esc(formatSourceMix(c))})</span>
                   <span class="mono fw-600">Mức ${c.level}/3</span>
                 </div>
-                <progress class="prog-bar" value="${c.level}" max="3" aria-label="${this.esc(c.name)}: Mức ${c.level} trên 3"></progress>
+                <progress class="prog-bar" value="${c.level}" max="3" aria-label="${this.esc(c.name)}: Mức ${c.level} trên 3 (${this.esc(c.verificationLabel)})"></progress>
               </div>
             ` : `
               <div class="muted t-12">
-                <strong>Chưa đủ bằng chứng</strong> (${c.evidenceCount}/${c.minRequired} bằng chứng độc lập) · Không vẽ thanh mức năng lực khi chưa đủ dữ liệu.
+                <strong>Chưa đủ dữ liệu</strong> (${c.evidenceCount}/${c.minRequired} lượt thực hành khác bài${c.evidenceCount ? ` · ${this.esc(formatSourceMix(c))}` : ''}) · Không vẽ thanh mức năng lực khi chưa đủ dữ liệu.
               </div>
             `}
             ${Array.isArray(c.evidences) && c.evidences.length > 0 ? `
               <details class="acc">
-                <summary><span class="t-12">Xem ${c.evidences.length} bằng chứng đã ghi nhận</span></summary>
+                <summary><span class="t-12">Xem ${c.evidences.length} lượt thực hành đã ghi nhận</span></summary>
                 <div class="stack-sm gap-4 t-12 mt-4">
-                  ${c.evidences.map(ev => `
+                  ${c.evidences.map(ev => {
+                    const evMeta = STORE.getEvidenceVerificationMeta ? STORE.getEvidenceVerificationMeta(ev.verifiedBy) : { label: ev.verificationLabel || 'Tự đánh giá' };
+                    return `
                     <div class="between gap-6">
-                      <span class="c-ink2">${this.esc(ev.summary)}${ev.verifiedBy === 'engine' ? ' · <strong>Máy xác nhận</strong>' : ''}</span>
+                      <span class="c-ink2">${this.esc(ev.summary)} · <strong>${this.esc(evMeta.label)}</strong></span>
                       <span class="mono muted shrink-0">${ev.rubricScore}/3 · ${this.esc(ev.date)}</span>
-                    </div>
-                  `).join('')}
+                    </div>`;
+                  }).join('')}
                 </div>
               </details>
             ` : ''}
@@ -188,16 +201,16 @@ Object.assign(UI, {
                 <div class="muted t-115">Còn ${remainingLessons} bài · ${dueCards} thẻ đến hạn · Không suy diễn tiến độ thành năng lực.</div>
               </div>
               <div class="tier-cell">
-                <span class="kicker">Tầng 3 · Năng lực chứng minh</span>
+                <span class="kicker">Tầng 3 · Hồ sơ năng lực (theo nguồn)</span>
                 <div class="t-18 fw-700 mono c-ink">${comp.assessedCount}/6 năng lực</div>
-                <div class="muted t-115">${comp.hasAnyAssessed ? `${comp.demonstratedCount}/6 ở Mức 3 · ${comp.totalEvidences} bằng chứng độc lập.` : 'Chưa đủ bằng chứng (cần ≥ 2 thực hành độc lập/năng lực).'}</div>
+                <div class="muted t-115">${comp.hasAnyAssessed ? `${comp.demonstratedCount}/6 Mức 3 máy kiểm chứng · ${comp.totalEvidences} lượt (Máy kiểm chứng: ${comp.engineTotal} · Máy chấm luyện tập: ${comp.machinePracticeTotal} · Tự đánh giá: ${comp.selfReportedTotal}).` : 'Chưa đủ dữ liệu (cần ≥ 2 lượt thực hành khác bài/năng lực).'}</div>
               </div>
             </div>
 
             ${!comp.hasAnyAssessed ? `
               <div class="vbar-soft stack-sm gap-4">
-                <strong class="t-14">Trạng thái: Chưa đủ bằng chứng để đánh giá năng lực</strong>
-                <p class="muted t-13">Hệ thống không vẽ biểu đồ năng lực khi chưa có tối thiểu <strong>2 bằng chứng độc lập</strong> cho ít nhất 1 năng lực. Thời gian ngồi xem, số bài bấm hoàn thành trống, độ dài câu chữ hay số lượt chat AI đều <strong>không</strong> được tính làm bằng chứng năng lực.</p>
+                <strong class="t-14">Trạng thái: Chưa đủ dữ liệu thực hành để tổng hợp năng lực</strong>
+                <p class="muted t-13">Hệ thống không vẽ thanh mức năng lực khi chưa có tối thiểu <strong>2 lượt thực hành khác bài</strong> cho ít nhất 1 năng lực. Thời gian ngồi xem, số bài bấm hoàn thành trống, độ dài câu chữ hay số lượt chat AI đều <strong>không</strong> được tính vào hồ sơ năng lực.</p>
               </div>
             ` : ''}
 
@@ -206,13 +219,16 @@ Object.assign(UI, {
             </div>
 
             <details class="acc" ${inModal ? '' : ''}>
-              <summary><span>Rubric 4 mức (0–3) &amp; Quy tắc chống đánh giá giả</span></summary>
+              <summary><span>Rubric 4 mức (0–3), Phân loại nguồn xác minh &amp; Quy tắc chống đánh giá giả</span></summary>
               <div class="stack-sm mt-6 t-13">
                 ${rubricLevels.map(r => `
                   <div><span class="badge ${this.esc(r.cls)}">${this.esc(r.code)} · ${this.esc(r.label)}</span> <span class="muted">${this.esc(r.desc)}</span></div>
                 `).join('')}
                 <div class="ed-sub t-125">
-                  <strong>Quy tắc chống đánh giá giả:</strong> (1) Yêu cầu tối thiểu 2 bằng chứng từ 2 bài/tình huống độc lập (lưu lặp lại cùng 1 mục không cộng dồn); (2) Không dùng thời gian đọc, số bài bấm hoàn thành rỗng, độ dài văn bản, số lượt bấm thẻ ôn hay số lượt chat AI làm bằng chứng; (3) AI chỉ gợi ý phản biện theo tiêu chí công khai, không tự nâng bậc năng lực; (4) Mức 3 (Thể hiện rõ) là vận dụng độc lập trong phạm vi phù hợp, không đồng nhất với “chuyên gia”.
+                  <strong>Phân loại 3 nguồn ghi nhận:</strong> (a) <strong>Tự đánh giá</strong> (tự tick rubric bài học hoặc tự điền cấu trúc Lab/Nhật ký/Di sản — không có máy chấm ngữ nghĩa; tự tick rubric bài học khóa trần tối đa Mức 2); (b) <strong>Luyện tập do máy chấm</strong> (điểm Brier theo đợt 5 câu hỏi); (c) <strong>Máy kiểm chứng</strong> (phản ví dụ được Máy Logic xác minh bằng thuật toán — chỉ nguồn này mới tính vào số năng lực Mức 3 được chứng minh).
+                </div>
+                <div class="ed-sub t-125">
+                  <strong>Quy tắc chống đánh giá giả:</strong> (1) Yêu cầu tối thiểu 2 lượt thực hành từ 2 bài/tình huống khác nhau (lưu lặp lại cùng 1 mục không cộng dồn); (2) Không dùng thời gian đọc, số bài bấm hoàn thành rỗng, độ dài văn bản, số lượt bấm thẻ ôn hay số lượt chat AI làm dữ liệu năng lực; (3) AI chỉ gợi ý phản biện theo tiêu chí công khai, không tự nâng bậc năng lực; (4) Mức 3 không đồng nhất với “chuyên gia”.
                 </div>
               </div>
             </details>
@@ -449,6 +465,7 @@ Object.assign(UI, {
       },
 
       saveCritique() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         const target = (document.getElementById('cr-target')?.value || '').trim();
         const type = document.getElementById('cr-type')?.value || '';
         const body = (document.getElementById('cr-body')?.value || '').trim();

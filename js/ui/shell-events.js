@@ -22,6 +22,15 @@ Object.assign(UI, {
         toggleQuickDash: () => { UI.quickDashCollapsed = !UI.quickDashCollapsed; UI.render(); },
         setOnboardingGoal: (el) => UI.setOnboardingGoal(el.dataset.a),
         dismissOnboarding: () => UI.dismissOnboarding(),
+        openFirst10: () => UI.openFirst10(),
+        closeFirst10: () => UI.closeFirst10(),
+        setFirst10Step: (el) => UI.setFirst10Step(Number(el.dataset.a)),
+        setFirst10Stance: (el) => UI.setFirst10Stance(el.dataset.a),
+        setFirst10Conf: (el) => UI.setFirst10Conf(el.dataset.a, Number(el.dataset.b)),
+        toggleFirst10Check: (el) => UI.toggleFirst10Check(el.dataset.a),
+        completeFirst10: () => UI.completeFirst10(),
+        resetFirst10: () => UI.resetFirst10(),
+        sendFirst10ToJournal: () => UI.sendFirst10ToJournal(),
         hideHomeRecall: () => { UI.homeRecallHidden = true; UI.render(); },
         revealHomeRecall: () => UI.revealHomeRecall(),
         skipHomeRecall: () => UI.skipHomeRecall(),
@@ -33,6 +42,9 @@ Object.assign(UI, {
         setDepth: (el) => UI.setDepth(el.dataset.a),
         saveLessonInit: (el) => UI.saveLessonInit(el.dataset.a === 'true'),
         saveLessonFinal: (el) => UI.saveLessonFinal(el.dataset.a === 'true'),
+        applyStaleLessonDraft: (el) => UI.applyStaleLessonDraft(el.dataset.a, el.dataset.b),
+        adoptConflictLessonDraft: (el) => UI.adoptConflictLessonDraft(el.dataset.a, el.dataset.b),
+        discardLessonDraft: (el) => UI.discardLessonDraft(el.dataset.a, el.dataset.b, el.dataset.c ? Number(el.dataset.c) : null, el.dataset.d || null),
         sendLessonToJournal: (el) => UI.sendLessonToJournal(el.dataset.a),
         openQuickCreateCard: (el) => UI.openQuickCreateCard(el.dataset.a),
         closeAndQuickCreateCard: (el) => { UI.closeModal(); UI.openQuickCreateCard(el.dataset.a); },
@@ -52,6 +64,8 @@ Object.assign(UI, {
         setHeritageTab: (el) => UI.setHeritageTab(el.dataset.a),
         syncHeritageDraft: (el) => UI.syncHeritageDraft(el.dataset.a === 'true'),
         clearHeritageDraft: () => UI.clearHeritageDraft(),
+        restorePendingHeritageDraft: () => UI.restorePendingHeritageDraft(),
+        discardPendingHeritageDraft: () => UI.discardPendingHeritageDraft(),
         submitHeritageWork: () => UI.submitHeritageWork(),
         setLogicPremTruth: (el) => UI.setLogicPremTruth(el.dataset.a, el.dataset.b),
         resetLogicVars: () => UI.resetLogicVars(),
@@ -120,6 +134,7 @@ Object.assign(UI, {
         rateRecall: (el) => UI.rateRecall(el.dataset.a, el.dataset.b),
         stepRecall: (el) => UI.stepRecall(Number(el.dataset.a)),
         exportJSON: () => STORE.exportJSON(),
+        exportRecoveryJSON: () => STORE.exportRecoveryJSON(),
         exportMarkdown: () => STORE.exportMarkdown(),
         exportAnkiTSV: () => STORE.exportAnkiTSV(),
         triggerImportJSON: () => document.getElementById('import-json-input')?.click(),
@@ -185,6 +200,7 @@ Object.assign(UI, {
         updateGlobalSearch: (el) => UI.updateGlobalSearch(el.value),
         updateLabSliders: () => UI.updateLabSliders(),
         updateLessonPostConf: (el) => UI.updateLessonPostConf(el.value, Number(el.dataset.a)),
+        onLessonDraftInput: (el) => UI.onLessonDraftInput(el, el.dataset.a),
         updateLogicLive: () => UI.updateLogicLive(),
         updateSylTermsLive: () => UI.updateSylTermsLive(),
         syncAiThinkingUI: () => UI.syncAiThinkingUI(),
@@ -241,6 +257,14 @@ Object.assign(UI, {
           const fn = this.FOCUS_ACTIONS[el.dataset.foc];
           if (typeof fn === 'function') fn(el, e);
         });
+        document.addEventListener('focusout', (e) => {
+          const el = e.target && e.target.closest ? e.target.closest('[data-in="onLessonDraftInput"]') : null;
+          if (!el || !STORE || !STORE.state) return;
+          const field = el.dataset.a;
+          if (typeof this._isLessonDraftDirty === 'function' && this._isLessonDraftDirty(STORE.state.lessonId, field)) {
+            this.flushLessonFieldDraft(STORE.state.lessonId, field, el.value);
+          }
+        });
         document.addEventListener('keydown', (e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           const el = e.target && e.target.closest ? e.target.closest('[role="button"][data-act]') : null;
@@ -256,11 +280,15 @@ Object.assign(UI, {
       bindBusEvents() {
         if (this._busBound || typeof BUS === 'undefined' || !BUS || typeof BUS.on !== 'function') return;
         this._busBound = true;
-        BUS.on('store:before-export', () => this.flushActiveInputs());
+        BUS.on('store:before-export', () => this.flushActiveInputs({ closing: typeof STORE !== 'undefined' && typeof STORE.isReadOnly === 'function' && STORE.isReadOnly() }));
         BUS.on('store:notify', (p) => { if (p && p.msg) this.toast(p.msg, p.opts); });
         BUS.on('store:readonly', () => {
           if (typeof STORE !== 'undefined' && STORE.state &&
               typeof document !== 'undefined' && document.getElementById('app-main')) {
+            if (typeof this.flushAllActiveLessonDrafts === 'function') {
+              this.flushAllActiveLessonDrafts();
+            }
+            this.flushActiveInputs({ closing: true });
             this.render({ preserveFocus: true });
           }
         });
@@ -347,19 +375,56 @@ Object.assign(UI, {
             }
           }
         });
-        window.addEventListener('hashchange', () => {
+        window.addEventListener('hashchange', (e) => {
+          const curHash = window.location.hash;
+          let eventHash = curHash;
+          if (e && typeof e.newURL === 'string' && e.newURL) {
+            const hashIdx = e.newURL.indexOf('#');
+            eventHash = hashIdx >= 0 ? e.newURL.slice(hashIdx) : '';
+          }
+          if (Array.isArray(this._pendingAppHashes) && this._pendingAppHashes.length > 0) {
+            const idx = this._pendingAppHashes.indexOf(eventHash);
+            if (idx >= 0) {
+              this._pendingAppHashes.splice(0, idx + 1);
+              return;
+            }
+            this._pendingAppHashes.length = 0;
+          }
           if (this._suppressHash) return;
           this.flushActiveInputs();
-          this.applyHashRoute(window.location.hash, true);
+          this.applyHashRoute(curHash, true);
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            this.flushAllActiveLessonDrafts();
+          }
+        });
+        window.addEventListener('pagehide', () => {
+          this.flushAllActiveLessonDrafts();
         });
         window.addEventListener('beforeunload', () => {
+          this.flushAllActiveLessonDrafts();
           this.flushActiveInputs({ closing: true });
         });
+      },
+
+      blockIfRestorePending() {
+        if (typeof STORE === 'undefined' || !STORE || !(STORE._pendingImportCount > 0)) {
+          return false;
+        }
+        if (typeof this.flushActiveInputs === 'function') {
+          this.flushActiveInputs({ closing: true });
+        }
+        this.toast('Đang khôi phục bản sao lưu — thao tác tạm bị chặn để không ghi đè dữ liệu khôi phục. Nội dung bạn vừa nhập vẫn được giữ trong ô nhập để bạn lưu lại sau khi khôi phục xong.');
+        return true;
       },
 
       /* Silently preserve any unsaved text inputs before re-rendering or switching views */
       flushActiveInputs(opts) {
         const isClosing = !!(opts && opts.closing);
+        if (typeof this.flushAllActiveLessonDrafts === 'function') {
+          this.flushAllActiveLessonDrafts();
+        }
         let dirty = false;
 
         // 1. Lesson inputs (Tab 0 & Tab 4)

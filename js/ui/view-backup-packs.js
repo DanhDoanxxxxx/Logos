@@ -98,6 +98,9 @@ Object.assign(UI, {
         if (btn) { btn.disabled = true; btn.textContent = 'Đang mã hóa...'; }
         try {
           const encryptedText = await STORE.encryptBackup(p1);
+          const check = typeof STORE.checkBackupExportRestorable === 'function'
+            ? STORE.checkBackupExportRestorable(encryptedText, STORE.state)
+            : { restorable: true, byteLength: encryptedText.length, maxBytes: STORE.MAX_IMPORT_BYTES, violations: [] };
           const today = STORE.localDateKey();
           const blob = new Blob([encryptedText], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -109,7 +112,11 @@ Object.assign(UI, {
           document.body.removeChild(a);
           STORE._revokeUrlSoon(url);
           this.closeModal();
-          this.toast('Đã xuất tệp sao lưu mã hóa AES-GCM!');
+          if (!check.restorable) {
+            this.toast(`Cảnh báo: tệp mã hóa vừa tải không thể khôi phục trực tiếp qua "Khôi phục (.json)" (${check.violations.join('; ')}). Dữ liệu gốc vẫn nằm trong tệp để lưu trữ hoặc bạn có thể giảm bớt dữ liệu trước khi sao lưu lại.`, { duration: 9000 });
+          } else {
+            this.toast('Đã xuất tệp sao lưu mã hóa AES-GCM!');
+          }
         } catch (err) {
           this.toast(err.message || 'Không thể mã hóa bản sao lưu.');
         } finally {
@@ -148,6 +155,7 @@ Object.assign(UI, {
         if (btn) { btn.disabled = true; btn.textContent = 'Đang giải mã...'; }
         try {
           await STORE.decryptBackup(this._pendingEncryptedBackup, pass);
+          const commitRes = STORE._lastImportCommit || { ok: true };
           this._pendingEncryptedBackup = null;
           this.closeModal();
           this.applyTheme();
@@ -155,9 +163,22 @@ Object.assign(UI, {
           this.syncHash(true);
           this.renderNav();
           this.render();
-          this.toast('Đã giải mã và khôi phục bản sao lưu thành công!');
+          if (!commitRes.incomplete) {
+            this.toast('Đã giải mã và khôi phục bản sao lưu thành công!');
+          }
         } catch (err) {
-          if (!err || (err.code !== 'FUTURE_SCHEMA' && err.code !== 'CORRUPT_SCHEMA')) {
+          const alreadyNotified = err && (
+            err.code === 'FUTURE_SCHEMA' ||
+            err.code === 'CORRUPT_SCHEMA' ||
+            err.code === 'RECOVERY_BUNDLE' ||
+            err.code === 'IMPORT_LIMIT_EXCEEDED' ||
+            (err.code === 'IMPORT_COMMIT_FAILED' && (
+              err.reason === 'confirmed_out_of_protocol_state' ||
+              err.reason === 'stale_tab' ||
+              err.reason === 'ls_write_failed'
+            ))
+          );
+          if (!alreadyNotified) {
             this.toast((err && err.message) || 'Sai mật khẩu giải mã.');
           }
         } finally {
@@ -352,20 +373,35 @@ Object.assign(UI, {
               return;
             }
             const reader = new FileReader();
-            reader.onload = (ev) => {
+            reader.onload = async (ev) => {
               const raw = ev.target.result;
               try {
-                STORE.importJSON(raw);
-                this.applyTheme();
-                this.applyFontScale();
-                this.syncHash(true);
-                this.renderNav();
-                this.render();
-                this.toast('Đã khôi phục dữ liệu từ bản sao lưu JSON!');
+                const impRes = STORE.importJSON(raw, { deferApplyUntilCommit: true });
+                const finalRes = (impRes && impRes.commitPromise) ? await impRes.commitPromise : impRes;
+                if (!finalRes || !finalRes.ok) {
+                  const alreadyNotified = finalRes && (
+                    finalRes.reason === 'confirmed_out_of_protocol_state' ||
+                    finalRes.reason === 'stale_tab' ||
+                    finalRes.reason === 'ls_write_failed'
+                  );
+                  if (!alreadyNotified) {
+                    this.toast('Khôi phục chưa hoàn tất: không thể xác nhận ghi vào kho lưu trữ chính. Dữ liệu hiện có vẫn được giữ nguyên.');
+                  }
+                  this.render();
+                } else {
+                  this.applyTheme();
+                  this.applyFontScale();
+                  this.syncHash(true);
+                  this.renderNav();
+                  this.render();
+                  if (!finalRes.incomplete) {
+                    this.toast('Đã khôi phục dữ liệu từ bản sao lưu JSON!');
+                  }
+                }
               } catch (err) {
                 if (err && err.message === 'ENCRYPTED_BACKUP') {
                   this.openDecryptModal(raw);
-                } else if (!err || (err.code !== 'FUTURE_SCHEMA' && err.code !== 'CORRUPT_SCHEMA')) {
+                } else if (!err || (err.code !== 'FUTURE_SCHEMA' && err.code !== 'CORRUPT_SCHEMA' && err.code !== 'RECOVERY_BUNDLE' && err.code !== 'IMPORT_LIMIT_EXCEEDED')) {
                   this.toast((err && err.message) || 'Tệp JSON không hợp lệ.');
                 }
               }

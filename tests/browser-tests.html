@@ -30,6 +30,7 @@
   <script src="../js/core/store-export-recall.js"></script>
   <script src="../js/core/logic-engine.js"></script>
   <script src="../js/core/ai-tutor.js"></script>
+  <script src="./helpers/browser-test-isolation.js"></script>
   <script src="../js/ui/shell.js"></script>
   <script src="../js/ui/shell-events.js"></script>
   <script src="../js/ui/shell-modals.js"></script>
@@ -43,7 +44,8 @@
   <script src="../js/ui/view-lab-ai.js"></script>
   <script src="../js/ui/view-library.js"></script>
   <script src="../js/ui/views-review.js"></script>
-  <script src="../js/ui/view-backup-packs.js"></script>
+  <!-- Intentionally omit ../js/ui/view-backup-packs.js (contains production DOMContentLoaded bootstrap; not used by this suite) -->
+  <script>if (window.__LOGOS_BT_ISOLATION__ && typeof window.__LOGOS_BT_ISOLATION__.releaseAppBootstrapGuard === 'function') window.__LOGOS_BT_ISOLATION__.releaseAppBootstrapGuard();</script>
 
   <script>
   (async function runBrowserSuite() {
@@ -56,20 +58,43 @@
     const flushLog = () => { document.getElementById('log').textContent = lines.join('\n'); };
     const section = (t) => { lines.push('• ' + t); flushLog(); };
 
-    // Backup user's real localStorage & sessionStorage so running tests never clobbers real progress
-    const savedLocal = (() => { try { return localStorage.getItem(STORE.KEY); } catch (e) { return null; } })();
-    const savedApiKey = AI_TUTOR.getApiKey();
-    const savedModel = AI_TUTOR.getModel();
-    const savedProvider = AI_TUTOR.getProvider();
-    const savedEndpoint = AI_TUTOR.getEndpoint();
-    const savedSessOnly = AI_TUTOR.isSessionOnly();
+    const failIsolation = (detail) => {
+      const msg = `LỖI CÔ LẬP (LOG-006): ${detail}`;
+      document.getElementById('summary').textContent = '✗ ' + msg;
+      document.getElementById('summary').className = 'summary err';
+      document.getElementById('log').textContent = msg;
+      document.title = 'FAIL:ISOLATION';
+    };
+
+    const btIso = window.__LOGOS_BT_ISOLATION__;
+    if (!btIso) {
+      failIsolation('Thiếu helper cô lập (tests/helpers/browser-test-isolation.js không nạp được). Dừng trước mọi thao tác lưu trữ.');
+      return;
+    }
+    if (!btIso.ready || btIso.initError) {
+      failIsolation(`Khởi tạo helper cô lập thất bại (${btIso.initError || 'ready=false'}). Dừng trước mọi thao tác lưu trữ.`);
+      return;
+    }
+    if (!btIso.assertIsolated()) {
+      failIsolation('Kiểm tra namespace cô lập thất bại. Dừng trước mọi thao tác lưu trữ.');
+      return;
+    }
+    const guardCheck = typeof btIso.verifyGuardsSafely === 'function' ? btIso.verifyGuardsSafely() : { ok: false };
+    if (!guardCheck || !guardCheck.ok) {
+      failIsolation(`Kiểm tra rào chắn bảo vệ thất bại (${JSON.stringify(guardCheck)}). Dừng trước mọi thao tác lưu trữ.`);
+      return;
+    }
+
     const origFetch = window.fetch;
     const origToast = UI.toast;
-    const origIdbPut = STORE.idbPut;
-    STORE.idbPut = () => Promise.resolve(true);
     UI.toast = () => {};
 
     try {
+      section('0. Cô lập kho kiểm thử (LOG-006 / F06)');
+      ok(btIso.ready && !btIso.initError && btIso.assertIsolated(), `Mọi khóa STORE & AI_TUTOR dùng kho riêng theo lượt (${btIso.prefix})`);
+      ok(typeof UI.renderJournalBackupTab !== 'function' && btIso.blockedBootstrapListeners === 0, 'Không nạp view-backup-packs.js chứa DOMContentLoaded bootstrap trên trang kiểm thử');
+      ok(guardCheck.ok, 'Rào chắn fail-closed hoạt động trên khóa/DB dò an toàn và bao phủ khóa/DB sản phẩm (không chạm khóa chính)');
+
       STORE.load();
 
       section('1. Tam đoạn luận (256 mô hình) & Venn ∃');
@@ -241,22 +266,50 @@
 
       section('7. Bản vá P0: Deep-link IDB, Hàng đợi IDB, Hủy AI & outcomeScore');
       // 1. Deep link startup with empty localStorage must NOT overwrite localStorage/IDB
-      try { localStorage.removeItem(STORE.KEY); } catch (e) {}
-      const origIdbGetBt = STORE.idbGet;
+      await btIso.drainPendingStoreWrites();
       const origHashBt = window.location.hash;
-      let idbWritesBt = 0;
-      STORE.idbPut = async () => { idbWritesBt++; return true; };
-      STORE.load();
-      UI._initialHash = '#/lesson/L5';
-      UI.applyHashRoute(UI._initialHash, false, false);
-      ok(localStorage.getItem(STORE.KEY) === null && idbWritesBt === 0 && STORE.state.lessonId === 'L5', 'Khởi chạy deep link không ghi đè localStorage/IDB trước hydrateFromIDB');
       const idbSavedBt = STORE.defaults();
       idbSavedBt._savedAt = 22222;
       idbSavedBt.completed = ['L1', 'L2'];
-      STORE.idbGet = async () => idbSavedBt;
+      const l5Digest = STORE.computeStateDigest(idbSavedBt);
+      const l5Meta = {
+        revEpochId: STORE.generateRevEpochId() || 're1_00000000000000000000000000000001',
+        rev: 1,
+        savedAt: idbSavedBt._savedAt,
+        stateDigest: l5Digest.stateDigest
+      };
+      await btIso.seedIsolatedIDB({ state: idbSavedBt, 'meta:state_rev': l5Meta });
+      try { localStorage.removeItem(STORE.KEY); } catch (e) {}
+      const origCommitBt = STORE.commitState;
+      const origIdbPutBt = STORE.idbPut;
+      let idbWritesBt = 0;
+      STORE.commitState = function (...args) { idbWritesBt++; return origCommitBt.apply(this, args); };
+      STORE.idbPut = function (...args) { idbWritesBt++; return origIdbPutBt.apply(this, args); };
+      STORE.load();
+      UI._initialHash = '#/lesson/L5';
+      UI.applyHashRoute(UI._initialHash, false, false);
+      const idbBeforeHydrate = await btIso.readIsolatedIDB('meta:state_rev');
+      ok(
+        localStorage.getItem(STORE.KEY) === null &&
+        idbWritesBt === 0 &&
+        idbBeforeHydrate.exists &&
+        idbBeforeHydrate.value.rev === 1 &&
+        STORE.state.lessonId === 'L5',
+        'Khởi chạy deep link không ghi đè localStorage/IDB trước hydrateFromIDB'
+      );
+      STORE.commitState = origCommitBt;
+      STORE.idbPut = origIdbPutBt;
       const didHydrateBt = await STORE.hydrateFromIDB();
       if (didHydrateBt && UI._initialHash) UI.applyHashRoute(UI._initialHash, false, false);
-      ok(didHydrateBt && STORE.state.completed.length === 2 && STORE.state.lessonId === 'L5', 'hydrateFromIDB khôi phục tiến trình và vẫn giữ deep link #/lesson/L5');
+      ok(
+        didHydrateBt &&
+        STORE.state.completed.length === 2 &&
+        STORE.state.completed.includes('L1') &&
+        STORE.state.completed.includes('L2') &&
+        STORE.state.view === 'lesson' &&
+        STORE.state.lessonId === 'L5',
+        'hydrateFromIDB khôi phục tiến trình và vẫn giữ deep link #/lesson/L5'
+      );
 
       // 2. Serialized & coalesced IDB write queue
       let activeW = 0, peakW = 0;
@@ -270,8 +323,7 @@
       const pC = STORE.queueIdbSave({ seq: 3 });
       await Promise.all([pA, pC]);
       ok(peakW === 1 && seqLog.join(',') === '1,3', `Hàng đợi IDB tuần tự & gộp bản trung gian (peak=${peakW}, seq=${seqLog.join(',')})`);
-      STORE.idbGet = origIdbGetBt;
-      STORE.idbPut = () => Promise.resolve(true);
+      STORE.idbPut = origIdbPutBt;
 
       // 3. Aborting AI request preserves existing session & restores followup draft
       STORE.state = STORE.defaults();
@@ -555,15 +607,9 @@
     } finally {
       window.fetch = origFetch;
       UI.toast = origToast;
-      STORE.idbPut = origIdbPut;
       try { if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-      // Restore original storage
-      try {
-        if (savedLocal !== null) localStorage.setItem(STORE.KEY, savedLocal);
-        else localStorage.removeItem(STORE.KEY);
-        if (savedApiKey) AI_TUTOR.saveConfig(savedApiKey, savedModel, savedSessOnly, savedProvider, savedEndpoint);
-        else AI_TUTOR.clearConfig();
-      } catch (e) {}
+      // Clean up ONLY this isolated test run's temporary storage & IndexedDB (never touches production keys/DB)
+      try { await btIso.cleanup(); } catch (e) {}
     }
 
     const sum = document.getElementById('summary');

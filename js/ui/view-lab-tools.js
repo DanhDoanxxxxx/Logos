@@ -270,26 +270,57 @@ Object.assign(UI, {
         `;
       },
 
-      renderCalibrationLab() {
+      _isStrictlyAlternating(deck) {
+        if (!Array.isArray(deck) || deck.length < 4) return false;
+        for (let i = 1; i < deck.length; i++) {
+          if (!!deck[i].answer === !!deck[i - 1].answer) return false;
+        }
+        return true;
+      },
+
+      getCalibrationDeck(forceReshuffle) {
         const qs = Array.isArray(DATA.CALIBRATION_QUESTIONS) ? DATA.CALIBRATION_QUESTIONS : [];
+        if (!qs.length) return [];
+        const byId = new Map(qs.map(q => [q.id, q]));
+        if (!forceReshuffle && Array.isArray(this.calOrder) && this.calOrder.length === qs.length && this.calOrder.every(id => byId.has(id))) {
+          return this.calOrder.map(id => byId.get(id));
+        }
+        let ids = qs.map(q => q.id);
+        for (let attempt = 0; attempt < 5; attempt++) {
+          for (let i = ids.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = ids[i];
+            ids[i] = ids[j];
+            ids[j] = tmp;
+          }
+          const candidate = ids.map(id => byId.get(id));
+          if (!this._isStrictlyAlternating(candidate)) break;
+        }
+        this.calOrder = ids;
+        return ids.map(id => byId.get(id));
+      },
+
+      renderCalibrationLab() {
+        const qs = this.getCalibrationDeck(false);
         if (!qs.length) return '<p class="muted">Chưa có bộ câu hỏi hiệu chỉnh.</p>';
-        if (this.calIdx >= qs.length) this.calIdx = 0;
+        if (this.calIdx < 0 || this.calIdx >= qs.length) this.calIdx = 0;
         const q = qs[this.calIdx];
         const savedMap = (STORE.state && STORE.state.calibrationAnswers) || {};
-        const rec = savedMap[q.id] || null;
+        const rawRec = savedMap[q.id] || null;
+        const rec = rawRec ? STORE.evaluateCalibrationAnswer(q.id, rawRec) : null;
         const stats = STORE.calcCalibrationStats(STORE.state);
         const confSteps = [50, 60, 70, 80, 90, 99];
         const brierLabel = stats.brierScore === null
           ? 'Chưa có dữ liệu'
           : stats.brierScore <= 0.16
-            ? 'Hiệu chỉnh tốt (NL6 Mức 3)'
+            ? 'Hiệu chỉnh tốt (chỉ số luyện tập · NL6 khóa trần Mức 2)'
             : stats.brierScore <= 0.23
-              ? 'Hiệu chỉnh khá (NL6 Mức 2)'
+              ? 'Hiệu chỉnh khá (chỉ số luyện tập · NL6 tối đa Mức 2)'
               : 'Cần hạ quá tự tin (≥ 0,25 ngang tung xu)';
 
         return `
           <div class="stack-md">
-            <p class="muted t-135">Luyện đoán xác suất định lượng: chọn <strong>Đúng/Sai</strong> kèm <strong>mức tự tin (50%–99%)</strong>. Hệ thống tính <strong>Brier Score</strong> và ghi nhận bằng chứng khách quan (<em>verifiedBy: engine</em>) cho <strong>NL6</strong> sau mỗi 5 câu.</p>
+            <p class="muted t-135">Luyện đoán xác suất định lượng: chọn <strong>Đúng/Sai</strong> kèm <strong>mức tự tin (50%–99%)</strong>. Hệ thống tính <strong>Brier Score</strong> và ghi nhận lượt <strong>Luyện tập do máy chấm</strong> (<em>machine_checked_practice</em>) cho <strong>NL6</strong> sau mỗi 5 câu (chỉ số phụ luyện hiệu chỉnh xác suất; NL6 khóa trần Mức 2).</p>
 
             <div class="cal-kpi-grid">
               <div class="tier-cell">
@@ -305,7 +336,7 @@ Object.assign(UI, {
               <div class="tier-cell">
                 <span class="kicker">Tiến độ Hiệu chỉnh</span>
                 <div class="t-18 fw-700 mono c-ink">${stats.answeredCount}/${qs.length} câu</div>
-                <div class="muted t-115">${stats.answeredCount >= 5 ? `Đã tạo ${Math.floor(stats.answeredCount / 5)} bằng chứng NL6 bằng máy.` : `Cần thêm ${5 - stats.answeredCount} câu cho đợt 1.`}</div>
+                <div class="muted t-115">${stats.answeredCount >= 5 ? `Đã ghi nhận ${Math.floor(stats.answeredCount / 5)} đợt luyện tập do máy chấm cho NL6.` : `Cần thêm ${5 - stats.answeredCount} câu cho đợt 1.`}</div>
               </div>
             </div>
 
@@ -365,18 +396,22 @@ Object.assign(UI, {
         if (!STORE.state.calibrationAnswers) STORE.state.calibrationAnswers = {};
         if (STORE.state.calibrationAnswers[qId]) return;
         const conf = [50, 60, 70, 80, 90, 99].includes(this.calConf) ? this.calConf : 70;
-        const correct = ansBool === !!q.answer;
-        const p = conf / 100;
-        const y = correct ? 1 : 0;
-        const brier = Math.round(((p - y) ** 2) * 10000) / 10000;
-        STORE.state.calibrationAnswers[qId] = { answer: !!ansBool, conf, correct, brier, ts: Date.now() };
+        const scored = STORE.evaluateCalibrationAnswer(qId, { answer: !!ansBool, conf, ts: Date.now() });
+        if (!scored) return;
+        STORE.state.calibrationAnswers[qId] = {
+          answer: scored.answer,
+          conf: scored.conf,
+          correct: scored.correct,
+          brier: scored.brier,
+          ts: scored.ts
+        };
         STORE.save();
-        this.toast(correct ? `Chính xác! Brier câu này: ${brier.toFixed(3)}` : `Chưa đúng (tự tin ${conf}% → phạt Brier ${brier.toFixed(3)}).`);
+        this.toast(scored.correct ? `Chính xác! Brier câu này: ${scored.brier.toFixed(3)}` : `Chưa đúng (tự tin ${scored.conf}% → phạt Brier ${scored.brier.toFixed(3)}).`);
         this.render();
       },
 
       stepCalQuestion(delta) {
-        const qs = DATA.CALIBRATION_QUESTIONS || [];
+        const qs = this.getCalibrationDeck(false);
         if (!qs.length) return;
         this.calIdx = (this.calIdx + delta + qs.length) % qs.length;
         this.render();
@@ -385,15 +420,18 @@ Object.assign(UI, {
       resetCalibration() {
         const prevAnswers = JSON.parse(JSON.stringify(STORE.state.calibrationAnswers || {}));
         const prevIdx = this.calIdx;
+        const prevOrder = Array.isArray(this.calOrder) ? this.calOrder.slice() : null;
         STORE.state.calibrationAnswers = {};
         this.calIdx = 0;
+        this.getCalibrationDeck(true);
         STORE.save();
         this.render();
-        this.toast('Đã làm mới lượt luyện Hiệu chỉnh Định lượng.', {
+        this.toast('Đã làm mới lượt luyện Hiệu chỉnh Định lượng và xáo trộn lại thứ tự câu hỏi.', {
           actionLabel: 'Hoàn tác',
           onAction: () => {
             STORE.state.calibrationAnswers = prevAnswers;
             this.calIdx = prevIdx;
+            this.calOrder = prevOrder;
             STORE.save();
             this.render();
             this.toast('Đã khôi phục kết quả Hiệu chỉnh Định lượng.');
@@ -507,6 +545,7 @@ Object.assign(UI, {
       },
 
       savePremortem() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         this.flushActiveInputs();
         const d = this.premortemDraft;
         if (!d.title.trim() || (!d.f1.trim() && !d.f2.trim() && !d.f3.trim())) {
@@ -528,6 +567,7 @@ Object.assign(UI, {
       },
 
       deletePremortem(pid) {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         this.flushActiveInputs();
         const idx = STORE.state.premortems.findIndex(x => x.id === pid);
         if (idx < 0) return;

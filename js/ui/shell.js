@@ -17,6 +17,8 @@ const UI = {
       _pendingEncryptedBackup: null,
       lastFocusedEl: null,
       quickDashCollapsed: false,
+      first10Open: false,
+      first10Draft: null,
       homeRecallHidden: false,
       homeRecallCardId: null,
       homeRecallDraft: '',
@@ -59,6 +61,7 @@ const UI = {
       bayesState: { N: 1000, prior: 1, sens: 90, spec: 90, hLabel: 'mắc bệnh', eLabel: 'xét nghiệm Dương tính' },
       premortemDraft: { title: '', baseRate: '', conf: 75, f1: '', s1: 'high', m1: '', f2: '', s2: 'med', m2: '', f3: '', s3: 'med', m3: '', upside: '', maxLoss: '', killRule: '' },
       calIdx: 0,
+      calOrder: null,
       calConf: 70,
       packBuilderDraft: { name: '', author: '', concepts: [], recallCards: [] },
       libSearch: '',
@@ -244,17 +247,21 @@ const UI = {
         if (typeof window === 'undefined' || !window.location) return;
         const target = this.buildHash();
         if (window.location.hash === target) return;
-        this._suppressHash = true;
         try {
           if (replace && window.history && typeof window.history.replaceState === 'function') {
             window.history.replaceState(null, '', target);
-          } else {
-            window.location.hash = target;
+            return;
           }
+          if (!Array.isArray(this._pendingAppHashes)) this._pendingAppHashes = [];
+          this._pendingAppHashes.push(target);
+          window.location.hash = target;
         } catch (e) {
-          try { window.location.hash = target; } catch (e2) {}
+          try {
+            if (!Array.isArray(this._pendingAppHashes)) this._pendingAppHashes = [];
+            this._pendingAppHashes.push(target);
+            window.location.hash = target;
+          } catch (e2) {}
         }
-        setTimeout(() => { this._suppressHash = false; }, 0);
       },
 
       applyHashRoute(hashStr, shouldRender, shouldSave = true) {
@@ -495,14 +502,17 @@ const UI = {
           app_schema_future: `Phát hiện dữ liệu phiên bản mới hơn${ver}. Ứng dụng chuyển sang chế độ chỉ đọc (read-only) để bảo toàn dữ liệu.`,
           db_version_newer: 'Cơ sở dữ liệu IndexedDB thuộc phiên bản mới hơn. Đang ở chế độ chỉ đọc để tránh ghi đè.',
           db_version_changed: 'Phiên bản cơ sở dữ liệu vừa thay đổi ở tab khác. Hãy tải lại trang để đồng bộ.',
-          stale_tab: 'Tab này đang giữ bản dữ liệu cũ hơn tab khác. Đã khóa chỉ đọc để chống ghi đè; hãy tải lại trang.',
-          confirmed_out_of_protocol_state: 'Phát hiện dữ liệu bị thay đổi ngoài giao thức (lệch dấu vết nội dung). Đã khóa chỉ đọc để bảo toàn.',
+          stale_tab: 'Tab này đang giữ bản dữ liệu cũ hơn tab khác. Đã khóa chỉ đọc để chống ghi đè; hãy tải lại trang hoặc xuất gói khôi phục.',
+          confirmed_out_of_protocol_state: 'Phát hiện dữ liệu bị thay đổi ngoài giao thức (lệch dấu vết nội dung hoặc sai trạng thái phiên bản). Dữ liệu lưu hiện có được giữ nguyên; hãy xuất gói khôi phục.',
           corrupt_metadata: 'Metadata phiên bản lưu trữ bị hỏng. Đã khóa chỉ đọc để chờ khôi phục thủ công.',
+          corrupt_idb_state: 'Bản ghi dữ liệu trong IndexedDB không hợp lệ. Đã khóa chỉ đọc để bảo toàn.',
+          corrupt_ls_state: 'Dữ liệu trong localStorage không hợp lệ. Đã khóa chỉ đọc để bảo toàn.',
+          ambiguous: 'Phát hiện xung đột dữ liệu giữa localStorage và IndexedDB. Đã sao lưu 2 khe và khóa chỉ đọc.',
           open_error: 'Không mở được IndexedDB. Đã khóa chỉ đọc theo chính sách bảo toàn dữ liệu.',
           open_blocked: 'IndexedDB đang bị chặn bởi tab khác. Đã khóa chỉ đọc; hãy đóng các tab cũ và tải lại.'
         };
         const msg = labels[reason] || 'Ứng dụng đang ở chế độ chỉ đọc (read-only) để bảo toàn dữ liệu.';
-        return `<div class="vbar-accent stack-sm" role="alert"><strong>Chế độ chỉ đọc (Read-Only):</strong> ${this.esc(msg)}</div>`;
+        return `<div class="vbar-accent stack-sm" role="alert"><div><strong>Chế độ chỉ đọc (Read-Only):</strong> ${this.esc(msg)}</div><div class="row gap-6"><button type="button" class="btn btn-sm" data-act="exportRecoveryJSON">Xuất gói khôi phục (.json)</button><button type="button" class="btn btn-sm" data-act="exportJSON">Xuất bản đang mở (.json)</button></div></div>`;
       },
 
       render(opts) {

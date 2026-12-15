@@ -117,6 +117,7 @@ Object.assign(UI, {
 
         let content = '';
         if (tab === 0) {
+          const initField = this.resolveLessonRenderField(l.id, 'initText', inp.initText);
           content = `
             <div class="stack-md">
               <div class="epigraph">“${this.esc(l.originQ)}”</div>
@@ -127,7 +128,8 @@ Object.assign(UI, {
               <div class="panel stack-sm">
                 <label class="flabel" for="ls-init-text">Suy nghĩ ban đầu của bạn</label>
                 <p class="muted">${this.esc(l.socraticQ)}</p>
-                <textarea id="ls-init-text" class="textarea" placeholder="Viết suy luận sơ bộ của bạn...">${this.esc(inp.initText)}</textarea>
+                <textarea id="ls-init-text" class="textarea" data-in="onLessonDraftInput" data-a="initText" placeholder="Viết suy luận sơ bộ của bạn...">${this.esc(initField.displayVal)}</textarea>
+                ${initField.statusHtml}
                 <div class="between"><label class="t-13" for="ls-init-conf">Mức chắc chắn ban đầu:</label><strong id="ls-init-v" class="mono">${inp.initConf}%</strong></div>
                 <input id="ls-init-conf" type="range" min="0" max="100" step="5" value="${inp.initConf}" data-in="syncSliderLabel" data-a="ls-init-v" />
                 <div class="between mt-4">
@@ -283,7 +285,10 @@ Object.assign(UI, {
               <div class="box stack-sm">
                 <label class="flabel" for="ls-post-text">Bài tập vận dụng mở</label>
                 <p class="prose">${this.esc(l.exercise)}</p>
-                <textarea id="ls-post-text" class="textarea" placeholder="Trình bày phân tích của bạn...">${this.esc(inp.postText)}</textarea>
+                ${(() => {
+                  const postField = this.resolveLessonRenderField(l.id, 'postText', inp.postText);
+                  return `<textarea id="ls-post-text" class="textarea" data-in="onLessonDraftInput" data-a="postText" placeholder="Trình bày phân tích của bạn...">${this.esc(postField.displayVal)}</textarea>${postField.statusHtml}`;
+                })()}
                 ${(() => {
                   const rb = (STORE.state.lessonRubrics && STORE.state.lessonRubrics[l.id]) || { factInfer: false, assumption: false, falsifier: false };
                   const rbCount = [rb.factInfer, rb.assumption, rb.falsifier].filter(Boolean).length;
@@ -307,7 +312,10 @@ Object.assign(UI, {
                 <div class="between"><label class="t-13" for="ls-post-conf">Độ chắc chắn sau bài học:</label><strong id="ls-post-v" class="mono">${inp.postConf}%</strong></div>
                 <input id="ls-post-conf" type="range" min="0" max="100" step="5" value="${inp.postConf}" data-in="updateLessonPostConf" data-a="${UI.esc(inp.initConf)}" />
                 <label class="flabel mt-4" for="ls-note">Ghi chú riêng</label>
-                <textarea id="ls-note" class="textarea" placeholder="Ý chính hoặc câu hỏi còn mở...">${this.esc(inp.note)}</textarea>
+                ${(() => {
+                  const noteField = this.resolveLessonRenderField(l.id, 'note', inp.note);
+                  return `<textarea id="ls-note" class="textarea" data-in="onLessonDraftInput" data-a="note" placeholder="Ý chính hoặc câu hỏi còn mở...">${this.esc(noteField.displayVal)}</textarea>${noteField.statusHtml}`;
+                })()}
                 <div class="between mt-6">
                   <div class="row gap-6">
                     <button type="button" class="btn btn-sm" data-act="saveLessonFinal" data-a="false">Lưu ghi chú</button>
@@ -387,21 +395,323 @@ Object.assign(UI, {
         }
       },
 
-      saveLessonInit(next) {
+      LESSON_DRAFT_DEBOUNCE_MS: 450,
+
+      formatDraftTime(ts) {
+        const d = ts ? new Date(ts) : new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      },
+
+      renderLessonDraftStatus(lessonId, field, dInfo) {
+        if (!dInfo || dInfo.status === 'none' || dInfo.status === 'matches_confirmed') {
+          return `<div id="ls-draft-status-${this.esc(field)}" class="t-115 muted mt-4" aria-live="polite"></div>`;
+        }
+        if (dInfo.status === 'active' && dInfo.draft) {
+          const conflictCount = Array.isArray(dInfo.draft.conflictDrafts) ? dInfo.draft.conflictDrafts.length : 0;
+          const conflictPart = conflictCount > 0
+            ? ` · Có ${conflictCount} bản nháp từ tab khác được giữ kèm.`
+            : '';
+          const conflictBtn = conflictCount > 0
+            ? `<button type="button" class="link-btn t-115" data-act="adoptConflictLessonDraft" data-a="${UI.esc(lessonId)}" data-b="${UI.esc(field)}">Áp bản nháp tab khác</button>`
+            : '';
+          return `<div id="ls-draft-status-${this.esc(field)}" class="between t-115 muted mt-4" aria-live="polite"><span>Đã giữ bản nháp cục bộ (${this.esc(this.formatDraftTime(dInfo.draft.updatedAt))}) — chưa lưu vào bài.${this.esc(conflictPart)}</span><div class="row gap-6">${conflictBtn}<button type="button" class="link-btn t-115" data-act="discardLessonDraft" data-a="${UI.esc(lessonId)}" data-b="${UI.esc(field)}" data-c="${UI.esc(dInfo.draft.seq)}" data-d="${UI.esc(dInfo.draft.draftId || '')}">Bỏ bản nháp</button></div></div>`;
+        }
+        if (dInfo.status === 'stale' && dInfo.draft) {
+          const extraCount = Array.isArray(dInfo.draft.conflictDrafts) ? dInfo.draft.conflictDrafts.length : 0;
+          const extraPart = extraCount > 0 ? ` (còn ${extraCount} bản nháp khác được giữ kèm)` : '';
+          return `<div id="ls-draft-status-${this.esc(field)}" class="vbar-soft stack-sm t-12 mt-4" aria-live="polite"><span>Có bản nháp cũ chưa lưu (${this.esc(this.formatDraftTime(dInfo.draft.updatedAt))}) khác với bản đã lưu hiện tại${this.esc(extraPart)}. Dữ liệu đã lưu được giữ nguyên.</span><div class="row gap-6"><button type="button" class="btn btn-sm" data-act="applyStaleLessonDraft" data-a="${UI.esc(lessonId)}" data-b="${UI.esc(field)}">Áp bản nháp cũ vào ô nhập</button><button type="button" class="btn btn-sm" data-act="discardLessonDraft" data-a="${UI.esc(lessonId)}" data-b="${UI.esc(field)}" data-c="${UI.esc(dInfo.draft.seq)}" data-d="${UI.esc(dInfo.draft.draftId || '')}">Xóa bản nháp cũ</button></div></div>`;
+        }
+        return `<div id="ls-draft-status-${this.esc(field)}" class="t-115 muted mt-4" aria-live="polite"></div>`;
+      },
+
+      resolveLessonRenderField(lessonId, field, fallbackInMemVal) {
+        const confirmedVal = this._getConfirmedLessonField(lessonId, field);
+        const dInfo = typeof STORE.resolveLessonFieldDraft === 'function'
+          ? STORE.resolveLessonFieldDraft(lessonId, field, confirmedVal, STORE.state._savedAt)
+          : { status: 'none', draft: null };
+        if (dInfo.status === 'active' && dInfo.draft) {
+          if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+          this._lessonDraftSeenSeq[`${lessonId}:${field}`] = dInfo.draft.seq;
+        }
+        const k = `${lessonId}:${field}`;
+        const live = this._lessonLiveUnsaved && this._lessonLiveUnsaved[k];
+        if (live) {
+          const statusHtml = live.failedDraftWrite
+            ? `<div id="ls-draft-status-${this.esc(field)}" class="t-115 mt-4" aria-live="polite"><span class="c-err">Chưa giữ được bản nháp (lỗi lưu trình duyệt) — chữ vẫn còn trên màn hình, hãy bấm Lưu vào bài hoặc xuất JSON.</span></div>`
+            : `<div id="ls-draft-status-${this.esc(field)}" class="t-115 muted mt-4" aria-live="polite">Đang giữ bản nháp...</div>`;
+          return { displayVal: live.value, statusHtml, dInfo };
+        }
+        const displayVal = dInfo.status === 'active'
+          ? dInfo.draft.value
+          : (dInfo.status === 'stale' ? confirmedVal : fallbackInMemVal);
+        return { displayVal, statusHtml: this.renderLessonDraftStatus(lessonId, field, dInfo), dInfo };
+      },
+
+      _isLessonDraftDirty(lessonId, field) {
+        const k = `${lessonId}:${field}`;
+        return !!(
+          (this._lessonDraftDirty && this._lessonDraftDirty[k]) ||
+          (this._lessonDraftTimers && this._lessonDraftTimers[k])
+        );
+      },
+
+      _clearLessonLiveTracking(lessonId, field) {
+        const k = `${lessonId}:${field}`;
+        if (this._lessonDraftDirty) delete this._lessonDraftDirty[k];
+        if (this._lessonLiveUnsaved) delete this._lessonLiveUnsaved[k];
+      },
+
+      _getConfirmedLessonField(lessonId, field) {
+        if (STORE && typeof STORE.getConfirmedLessonField === 'function') {
+          return STORE.getConfirmedLessonField(lessonId, field);
+        }
+        const inp = (STORE && STORE.state && STORE.state.lessonInputs && STORE.state.lessonInputs[lessonId]) || {};
+        return typeof inp[field] === 'string' ? inp[field] : '';
+      },
+
+      _lessonFieldElId(field) {
+        if (field === 'initText') return 'ls-init-text';
+        if (field === 'postText') return 'ls-post-text';
+        if (field === 'note') return 'ls-note';
+        return '';
+      },
+
+      _clearLessonDraftTimer(lessonId, field) {
+        if (!this._lessonDraftTimers) return;
+        const k = `${lessonId}:${field}`;
+        if (this._lessonDraftTimers[k]) {
+          clearTimeout(this._lessonDraftTimers[k]);
+          delete this._lessonDraftTimers[k];
+        }
+      },
+
+      onLessonDraftInput(el, field) {
+        if (!STORE || !STORE.state || !field) return;
+        const lessonId = STORE.state.lessonId;
+        if (!this._lessonDraftTimers) this._lessonDraftTimers = {};
+        if (!this._lessonDraftDirty) this._lessonDraftDirty = {};
+        if (!this._lessonLiveUnsaved) this._lessonLiveUnsaved = {};
+        const k = `${lessonId}:${field}`;
+        this._clearLessonDraftTimer(lessonId, field);
+        this._lessonDraftDirty[k] = true;
+        this._lessonLiveUnsaved[k] = { value: el ? el.value : '', failedDraftWrite: false };
+        const stEl = document.getElementById(`ls-draft-status-${field}`);
+        if (stEl) {
+          stEl.className = 't-115 muted mt-4';
+          stEl.textContent = 'Đang giữ bản nháp...';
+        }
+        this._lessonDraftTimers[k] = setTimeout(() => {
+          delete this._lessonDraftTimers[k];
+          this.flushLessonFieldDraft(lessonId, field);
+        }, this.LESSON_DRAFT_DEBOUNCE_MS);
+      },
+
+      flushLessonFieldDraft(lessonId, field, explicitValue, opts) {
+        if (!STORE || !STORE.state || typeof STORE.saveLessonDraft !== 'function') return { ok: false, skipped: true };
+        const force = !!(opts && opts.force);
+        if (!force && !this._isLessonDraftDirty(lessonId, field)) {
+          return { ok: true, skipped: true };
+        }
+        this._clearLessonDraftTimer(lessonId, field);
+        const elId = this._lessonFieldElId(field);
+        const el = elId ? document.getElementById(elId) : null;
+        const val = explicitValue !== undefined ? explicitValue : (el ? el.value : undefined);
+        if (val === undefined) return { ok: true, skipped: true };
+        const k = `${lessonId}:${field}`;
+        const confirmedVal = this._getConfirmedLessonField(lessonId, field);
+        const expectedSeq = (this._lessonDraftSeenSeq && Number.isSafeInteger(this._lessonDraftSeenSeq[k]))
+          ? this._lessonDraftSeenSeq[k]
+          : null;
+        const res = STORE.saveLessonDraft(lessonId, field, val, confirmedVal, STORE.state._savedAt, { expectedSeq });
+        if (res && res.ok) {
+          this._clearLessonLiveTracking(lessonId, field);
+          if (res.draft && Number.isSafeInteger(res.draft.seq)) {
+            if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+            this._lessonDraftSeenSeq[k] = res.draft.seq;
+          } else if (res.cleared && this._lessonDraftSeenSeq) {
+            delete this._lessonDraftSeenSeq[k];
+          }
+        } else {
+          if (!this._lessonDraftDirty) this._lessonDraftDirty = {};
+          if (!this._lessonLiveUnsaved) this._lessonLiveUnsaved = {};
+          this._lessonDraftDirty[k] = true;
+          this._lessonLiveUnsaved[k] = { value: val, failedDraftWrite: true };
+        }
+        const stEl = (STORE.state.view === 'lesson' && STORE.state.lessonId === lessonId)
+          ? document.getElementById(`ls-draft-status-${field}`)
+          : null;
+        if (stEl) {
+          if (res && res.ok && (res.preservedStale || res.preservedOtherTab)) {
+            // Keep existing stale/other-tab draft untouched
+          } else if (res && res.ok && res.cleared) {
+            stEl.className = 't-115 muted mt-4';
+            stEl.innerHTML = '';
+          } else if (res && res.ok && res.draft) {
+            const conflictCount = Array.isArray(res.draft.conflictDrafts) ? res.draft.conflictDrafts.length : 0;
+            const conflictPart = conflictCount > 0 ? ` · Có ${conflictCount} bản nháp từ tab khác được giữ kèm.` : '';
+            const conflictBtn = conflictCount > 0
+              ? `<button type="button" class="link-btn t-115" data-act="adoptConflictLessonDraft" data-a="${UI.esc(lessonId)}" data-b="${UI.esc(field)}">Áp bản nháp tab khác</button>`
+              : '';
+            stEl.className = 'between t-115 muted mt-4';
+            stEl.innerHTML = `<span>Đã giữ bản nháp cục bộ (${this.esc(this.formatDraftTime(res.draft.updatedAt))}) — chưa lưu vào bài.${this.esc(conflictPart)}</span><div class="row gap-6">${conflictBtn}<button type="button" class="link-btn t-115" data-act="discardLessonDraft" data-a="${UI.esc(lessonId)}" data-b="${UI.esc(field)}" data-c="${UI.esc(res.draft.seq)}" data-d="${UI.esc(res.draft.draftId || '')}">Bỏ bản nháp</button></div>`;
+          } else {
+            stEl.className = 't-115 mt-4';
+            stEl.innerHTML = '<span class="c-err">Chưa giữ được bản nháp (lỗi lưu trình duyệt) — chữ vẫn còn trên màn hình, hãy bấm Lưu vào bài hoặc xuất JSON.</span>';
+          }
+        }
+        return res;
+      },
+
+      flushAllActiveLessonDrafts() {
+        if (!STORE || !STORE.state || STORE.state.view !== 'lesson') return;
         const id = STORE.state.lessonId;
+        for (const field of ['initText', 'postText', 'note']) {
+          if (!this._isLessonDraftDirty(id, field)) continue;
+          const el = document.getElementById(this._lessonFieldElId(field));
+          if (!el) continue;
+          this.flushLessonFieldDraft(id, field, el.value);
+        }
+      },
+
+      applyStaleLessonDraft(lessonId, field) {
+        if (!STORE || typeof STORE.getLessonDraft !== 'function') return;
+        const d = STORE.getLessonDraft(lessonId, field);
+        if (!d) return;
+        const confirmedVal = this._getConfirmedLessonField(lessonId, field);
+        const res = STORE.saveLessonDraft(lessonId, field, d.value, confirmedVal, STORE.state._savedAt, { expectedSeq: d.seq });
+        this._clearLessonLiveTracking(lessonId, field);
+        if (res && res.ok && res.draft) {
+          if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+          this._lessonDraftSeenSeq[`${lessonId}:${field}`] = res.draft.seq;
+        }
+        this.render();
+        this.toast('Đã đưa bản nháp cũ vào ô nhập (chưa lưu vào bài chính).');
+      },
+
+      adoptConflictLessonDraft(lessonId, field) {
+        if (!STORE || typeof STORE.adoptConflictLessonDraft !== 'function') return;
+        const confirmedVal = this._getConfirmedLessonField(lessonId, field);
+        const res = STORE.adoptConflictLessonDraft(lessonId, field, 0, confirmedVal, STORE.state._savedAt);
+        if (!res || !res.ok) return;
+        this._clearLessonLiveTracking(lessonId, field);
+        if (res.draft) {
+          if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+          this._lessonDraftSeenSeq[`${lessonId}:${field}`] = res.draft.seq;
+        }
+        this.render();
+        this.toast('Đã chuyển sang bản nháp từ tab khác (bản trước vẫn được giữ kèm).');
+      },
+
+      discardLessonDraft(lessonId, field, expectedSeq, expectedDraftId) {
+        const k = `${lessonId}:${field}`;
+        const seq = Number.isSafeInteger(expectedSeq)
+          ? expectedSeq
+          : (this._lessonDraftSeenSeq && Number.isSafeInteger(this._lessonDraftSeenSeq[k]) ? this._lessonDraftSeenSeq[k] : null);
+        const draftId = (typeof expectedDraftId === 'string' && expectedDraftId) ? expectedDraftId : null;
+        if (!STORE || typeof STORE.clearLessonDraft !== 'function') return { ok: false };
+        const clearOpts = {};
+        if (seq !== null) clearOpts.expectedSeq = seq;
+        if (draftId !== null) clearOpts.expectedDraftId = draftId;
+        const res = STORE.clearLessonDraft(lessonId, field, Object.keys(clearOpts).length ? clearOpts : undefined);
+        if (!res || !res.ok) {
+          if (res && res.reason === 'draft_version_changed') {
+            this.render();
+            this.toast('Không bỏ bản nháp: bản nháp đã được cập nhật từ tab khác. Đã giữ nguyên bản mới nhất.');
+          } else {
+            this.toast('Không thể bỏ bản nháp (lỗi lưu trữ trình duyệt). Bản nháp hiện có vẫn được giữ nguyên.');
+          }
+          return res;
+        }
+        this._clearLessonDraftTimer(lessonId, field);
+        this._clearLessonLiveTracking(lessonId, field);
+        if (this._lessonDraftSeenSeq) delete this._lessonDraftSeenSeq[k];
+        this.render();
+        if (res.remainingCount > 0) {
+          this.toast('Đã bỏ bản nháp hiện tại. Bản nháp còn lại vẫn được giữ để bạn xem hoặc lấy lại.');
+        } else {
+          this.toast('Đã bỏ bản nháp cục bộ.');
+        }
+        return res;
+      },
+
+      async saveLessonInit(next) {
+        const id = STORE.state.lessonId;
+        const submittedTab = STORE.state.lessonTab;
         const prev = STORE.state.lessonInputs[id] || { initText: '', initConf: 60, postText: '', postConf: 60, note: '' };
+        const submittedInit = document.getElementById('ls-init-text')?.value ?? prev.initText;
+        this._clearLessonDraftTimer(id, 'initText');
+        this._clearLessonLiveTracking(id, 'initText');
         STORE.state.lessonInputs[id] = Object.assign({}, prev, {
-          initText: document.getElementById('ls-init-text')?.value ?? prev.initText,
+          initText: submittedInit,
           initConf: Number(document.getElementById('ls-init-conf')?.value ?? prev.initConf)
         });
         if (next) STORE.state.lessonTab = 1;
-        STORE.save();
-        this.toast('Đã lưu suy nghĩ ban đầu.');
+        const saveRes = STORE.save();
+        const finalRes = (saveRes && saveRes.commitPromise) ? await saveRes.commitPromise : saveRes;
+        const stillOnInitScreen = (
+          STORE.state.view === 'lesson' &&
+          STORE.state.lessonId === id &&
+          STORE.state.lessonTab === submittedTab
+        );
+        if (!finalRes || !finalRes.ok) {
+          if (stillOnInitScreen) {
+            const liveInit = document.getElementById('ls-init-text')?.value;
+            if (liveInit !== undefined) {
+              this.flushLessonFieldDraft(id, 'initText', liveInit, { force: true });
+            }
+            this.flushActiveInputs({ closing: true });
+          }
+          const alreadyNotified = finalRes && (
+            finalRes.reason === 'confirmed_out_of_protocol_state' ||
+            finalRes.reason === 'stale_tab' ||
+            finalRes.reason === 'ls_write_failed'
+          );
+          if (!alreadyNotified) {
+            this.toast('Lưu chưa hoàn tất: không thể xác nhận ghi vào kho lưu trữ chính. Nội dung bạn vừa nhập vẫn được giữ tạm để xuất gói khôi phục.');
+          }
+          if (stillOnInitScreen) this.render({ preserveFocus: true });
+          return finalRes;
+        }
+        const confirmedTs = (finalRes.meta && finalRes.meta.savedAt) || STORE.state._savedAt;
+        if (stillOnInitScreen) {
+          const liveInit = document.getElementById('ls-init-text')?.value;
+          if (liveInit !== undefined && liveInit !== submittedInit) {
+            const kInit = `${id}:initText`;
+            const expSeq = this._lessonDraftSeenSeq ? this._lessonDraftSeenSeq[kInit] : null;
+            const wr = STORE.saveLessonDraft(id, 'initText', liveInit, submittedInit, confirmedTs, { expectedSeq: expSeq });
+            if (wr && wr.ok) {
+              this._clearLessonLiveTracking(id, 'initText');
+              if (wr.draft) {
+                if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+                this._lessonDraftSeenSeq[kInit] = wr.draft.seq;
+              }
+            } else {
+              if (!this._lessonLiveUnsaved) this._lessonLiveUnsaved = {};
+              this._lessonLiveUnsaved[kInit] = { value: liveInit, failedDraftWrite: true };
+            }
+          }
+        }
+        if (typeof STORE.reconcileLessonDraftsAfterCommit === 'function') {
+          STORE.reconcileLessonDraftsAfterCommit(id, { initText: submittedInit }, confirmedTs);
+        }
+        if (finalRes.incomplete) {
+          if (stillOnInitScreen) {
+            this.flushActiveInputs({ closing: true });
+            this.render({ preserveFocus: true });
+          }
+          return finalRes;
+        }
+        this.toast('Đã lưu suy nghĩ ban đầu vào bài.');
         if (next) {
           this.syncHash(false);
           this.render();
           window.scrollTo(0, 0);
+        } else if (stillOnInitScreen) {
+          this.flushActiveInputs({ closing: true });
+          this.render({ preserveFocus: true });
         }
+        return finalRes;
       },
 
       syncLessonRubric() {
@@ -429,13 +739,20 @@ Object.assign(UI, {
         }
       },
 
-      saveLessonFinal(complete) {
+      async saveLessonFinal(complete) {
         const id = STORE.state.lessonId;
+        const submittedTab = STORE.state.lessonTab;
         const prev = STORE.state.lessonInputs[id] || { initText: '', initConf: 60, postText: '', postConf: 60, note: '' };
+        const submittedPost = document.getElementById('ls-post-text')?.value ?? prev.postText;
+        const submittedNote = document.getElementById('ls-note')?.value ?? prev.note;
+        this._clearLessonDraftTimer(id, 'postText');
+        this._clearLessonDraftTimer(id, 'note');
+        this._clearLessonLiveTracking(id, 'postText');
+        this._clearLessonLiveTracking(id, 'note');
         STORE.state.lessonInputs[id] = Object.assign({}, prev, {
-          postText: document.getElementById('ls-post-text')?.value ?? prev.postText,
+          postText: submittedPost,
           postConf: Number(document.getElementById('ls-post-conf')?.value ?? prev.postConf),
-          note: document.getElementById('ls-note')?.value ?? prev.note
+          note: submittedNote
         });
         if (document.getElementById('ls-rb-fact')) {
           if (!STORE.state.lessonRubrics) STORE.state.lessonRubrics = {};
@@ -448,10 +765,96 @@ Object.assign(UI, {
         }
         const newlyCompleted = complete && !STORE.state.completed.includes(id);
         if (newlyCompleted) STORE.state.completed.push(id);
-        STORE.save();
+        const saveRes = STORE.save();
+        const finalRes = (saveRes && saveRes.commitPromise) ? await saveRes.commitPromise : saveRes;
+        const stillOnSameScreen = (
+          STORE.state.view === 'lesson' &&
+          STORE.state.lessonId === id &&
+          STORE.state.lessonTab === submittedTab
+        );
+        if (!finalRes || !finalRes.ok) {
+          if (newlyCompleted) {
+            STORE.state.completed = STORE.state.completed.filter(x => x !== id);
+          }
+          if (stillOnSameScreen) {
+            const livePost = document.getElementById('ls-post-text')?.value;
+            const liveNote = document.getElementById('ls-note')?.value;
+            if (livePost !== undefined && (this._isLessonDraftDirty(id, 'postText') || livePost !== this._getConfirmedLessonField(id, 'postText'))) {
+              this.flushLessonFieldDraft(id, 'postText', livePost, { force: true });
+            }
+            if (liveNote !== undefined && (this._isLessonDraftDirty(id, 'note') || liveNote !== this._getConfirmedLessonField(id, 'note'))) {
+              this.flushLessonFieldDraft(id, 'note', liveNote, { force: true });
+            }
+          }
+          const alreadyNotified = finalRes && (
+            finalRes.reason === 'confirmed_out_of_protocol_state' ||
+            finalRes.reason === 'stale_tab' ||
+            finalRes.reason === 'ls_write_failed' ||
+            finalRes.reason === 'import_in_progress' ||
+            finalRes.reason === 'superseded_by_import'
+          );
+          if (!alreadyNotified) {
+            this.toast('Lưu chưa hoàn tất: không thể xác nhận ghi vào kho lưu trữ chính. Nội dung bạn vừa nhập vẫn được giữ tạm để xuất gói khôi phục.');
+          }
+          if (stillOnSameScreen) {
+            this.flushActiveInputs({ closing: true });
+            this.render({ preserveFocus: true });
+          }
+          return finalRes;
+        }
+        const confirmedTs = (finalRes.meta && finalRes.meta.savedAt) || STORE.state._savedAt;
+        if (stillOnSameScreen) {
+          const livePost = document.getElementById('ls-post-text')?.value;
+          const liveNote = document.getElementById('ls-note')?.value;
+          if (livePost !== undefined && livePost !== submittedPost) {
+            const kPost = `${id}:postText`;
+            const expSeq = this._lessonDraftSeenSeq ? this._lessonDraftSeenSeq[kPost] : null;
+            const wr = STORE.saveLessonDraft(id, 'postText', livePost, submittedPost, confirmedTs, { expectedSeq: expSeq });
+            if (wr && wr.ok) {
+              this._clearLessonLiveTracking(id, 'postText');
+              if (wr.draft) {
+                if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+                this._lessonDraftSeenSeq[kPost] = wr.draft.seq;
+              }
+            } else {
+              if (!this._lessonLiveUnsaved) this._lessonLiveUnsaved = {};
+              this._lessonLiveUnsaved[kPost] = { value: livePost, failedDraftWrite: true };
+            }
+          }
+          if (liveNote !== undefined && liveNote !== submittedNote) {
+            const kNote = `${id}:note`;
+            const expSeq = this._lessonDraftSeenSeq ? this._lessonDraftSeenSeq[kNote] : null;
+            const wr = STORE.saveLessonDraft(id, 'note', liveNote, submittedNote, confirmedTs, { expectedSeq: expSeq });
+            if (wr && wr.ok) {
+              this._clearLessonLiveTracking(id, 'note');
+              if (wr.draft) {
+                if (!this._lessonDraftSeenSeq) this._lessonDraftSeenSeq = {};
+                this._lessonDraftSeenSeq[kNote] = wr.draft.seq;
+              }
+            } else {
+              if (!this._lessonLiveUnsaved) this._lessonLiveUnsaved = {};
+              this._lessonLiveUnsaved[kNote] = { value: liveNote, failedDraftWrite: true };
+            }
+          }
+        }
+        if (typeof STORE.reconcileLessonDraftsAfterCommit === 'function') {
+          STORE.reconcileLessonDraftsAfterCommit(id, { postText: submittedPost, note: submittedNote }, confirmedTs);
+        }
+        if (finalRes.incomplete) {
+          // Primary IndexedDB saved, but localStorage mirror failed — commitState() already emitted the specific mirror-failure warning
+          if (stillOnSameScreen) {
+            this.flushActiveInputs({ closing: true });
+            this.render({ preserveFocus: true });
+          }
+          return finalRes;
+        }
         this.toast(complete ? 'Đã hoàn thành và lưu tiến độ bài học!' : 'Đã lưu ghi chú.');
-        this.render();
-        if (complete) this.openLessonRecallCheckpoint(id);
+        if (stillOnSameScreen) {
+          this.flushActiveInputs({ closing: true });
+          this.render({ preserveFocus: true });
+          if (complete) this.openLessonRecallCheckpoint(id);
+        }
+        return finalRes;
       },
 
       openLessonRecallCheckpoint(lessonId) {
@@ -556,6 +959,7 @@ Object.assign(UI, {
       },
 
       saveQuickCreateCard() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         const topic = (document.getElementById('qcc-topic')?.value || '').trim() || 'Tự tạo';
         const q = (document.getElementById('qcc-q')?.value || '').trim();
         const a = (document.getElementById('qcc-a')?.value || '').trim();

@@ -26,10 +26,10 @@ const DATA = {
       },
 
       COMPETENCY_RUBRIC: {
-        0: { level: 0, code: 'L0', label: 'Chưa đủ bằng chứng', cls: 'b-example', desc: 'Chưa đủ số lần thực hành hợp lệ (cần tối thiểu 2 bằng chứng độc lập cho mỗi năng lực).' },
+        0: { level: 0, code: 'L0', label: 'Chưa đủ bằng chứng', cls: 'b-example', desc: 'Chưa đủ số lần thực hành hợp lệ (cần tối thiểu 2 lượt thực hành khác bài cho mỗi năng lực).' },
         1: { level: 1, code: 'L1', label: 'Bước đầu (Emerging)', cls: 'b-hypothesis', desc: 'Nhận diện một phần cấu trúc hoặc bằng chứng, còn cần gợi ý khung hỗ trợ.' },
         2: { level: 2, code: 'L2', label: 'Đang phát triển (Developing)', cls: 'b-theory', desc: 'Vận dụng đúng trong tình huống quen thuộc nhưng chưa ổn định hoặc chưa đầy đủ phản chứng.' },
-        3: { level: 3, code: 'L3', label: 'Thể hiện rõ (Demonstrated)', cls: 'b-verified', desc: 'Vận dụng độc lập, có căn cứ/phản chứng rõ trong phạm vi phù hợp (không đồng nhất với “chuyên gia”).' }
+        3: { level: 3, code: 'L3', label: 'Thể hiện rõ (Demonstrated)', cls: 'b-verified', desc: 'Vận dụng nhất quán trong phạm vi bài tập; chỉ tính là đã chứng minh năng lực khi có kiểm chứng bằng máy (không đồng nhất với “chuyên gia”).' }
       },
 
       COMPETENCIES: [
