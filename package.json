@@ -8,13 +8,14 @@
   },
   "scripts": {
     "test": "node tests/run-tests.js",
+    "test:regression": "node scripts/run-regression.mjs",
     "verify": "node scripts/verify-release.mjs",
     "lint": "eslint js/core js/ui sw.js scripts tests/run-tests.js tests/e2e-browser.spec.mjs",
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check \"js/core/*.js\" \"js/ui/*.js\" \"css/*.css\" \"sw.js\" \"scripts/*.mjs\"",
     "dev": "npx serve -l 4173 .",
     "test:e2e": "npx playwright test tests/e2e-browser.spec.mjs",
-    "ci": "npm run verify && npm test && npm run lint && npm run typecheck"
+    "ci": "npm run test:regression && npm run lint && npm run typecheck"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",

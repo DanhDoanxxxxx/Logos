@@ -13,7 +13,11 @@ Object.assign(STORE, {
       exportJSON() {
         try {
           this._emit('store:before-export');
-          const blob = new Blob([JSON.stringify(this.state, null, 2)], { type: 'application/json' });
+          const jsonText = JSON.stringify(this.state, null, 2);
+          const check = typeof this.checkBackupExportRestorable === 'function'
+            ? this.checkBackupExportRestorable(jsonText, this.state)
+            : { restorable: true, byteLength: jsonText.length, maxBytes: this.MAX_IMPORT_BYTES, violations: [] };
+          const blob = new Blob([jsonText], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -22,9 +26,77 @@ Object.assign(STORE, {
           a.click();
           document.body.removeChild(a);
           this._revokeUrlSoon(url);
+          if (!check.restorable) {
+            this._emit('store:notify', {
+              msg: `Cảnh báo: tệp vừa tải không thể khôi phục trực tiếp qua "Khôi phục (.json)" (${check.violations.join('; ')}). Dữ liệu gốc vẫn nằm nguyên trong tệp đã tải để bạn lưu trữ hoặc tách nhỏ.`,
+              opts: { duration: 9000 }
+            });
+            return { ok: true, restorable: false, byteLength: check.byteLength, maxBytes: check.maxBytes, violations: check.violations };
+          }
           this._emit('store:notify', { msg: 'Đã xuất tệp sao lưu JSON (không bao gồm khóa API cá nhân).' });
+          return { ok: true, restorable: true, byteLength: check.byteLength };
         } catch (e) {
           this._emit('store:notify', { msg: 'Lỗi khi xuất tệp sao lưu.' });
+          return { ok: false, restorable: false };
+        }
+      },
+
+      async buildRecoveryBundle() {
+        this._emit('store:before-export');
+        const lsRaw = (() => { try { return localStorage.getItem(this.KEY); } catch (e) { return null; } })();
+        let idbState = null;
+        let idbMeta = null;
+        const backups = {};
+        if (typeof indexedDB !== 'undefined' && typeof this.idbGet === 'function') {
+          try { idbState = await this.idbGet('state'); } catch (e) {}
+          try { idbMeta = await this.idbGet('meta:state_rev'); } catch (e) {}
+          const backupKeys = [
+            'backup:conflict_active',
+            'backup:conflict_a',
+            'backup:conflict_b',
+            'backup:ls_pre_hydrate',
+            'backup:ls_corrupt'
+          ];
+          for (const bk of backupKeys) {
+            try {
+              const v = await this.idbGet(bk);
+              if (v !== null && v !== undefined) backups[bk] = v;
+            } catch (e) {}
+          }
+        }
+        return {
+          logosRecoveryBundle: true,
+          version: 1,
+          exportedAt: Date.now(),
+          readOnlyReason: this._readOnlyReason || null,
+          currentMemoryState: this.state || null,
+          localStorageRaw: lsRaw,
+          lessonDrafts: typeof this.readLessonDrafts === 'function' ? this.readLessonDrafts() : null,
+          idb: {
+            state: idbState,
+            meta: idbMeta,
+            backups
+          }
+        };
+      },
+
+      async exportRecoveryJSON() {
+        try {
+          const bundle = await this.buildRecoveryBundle();
+          const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `logos-v4.0.0-recovery-${this.localDateKey()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          this._revokeUrlSoon(url);
+          this._emit('store:notify', { msg: 'Đã xuất gói khôi phục JSON (gồm bản hiện tại, IndexedDB và các bản sao lưu xung đột).' });
+          return bundle;
+        } catch (e) {
+          this._emit('store:notify', { msg: 'Lỗi khi xuất gói khôi phục.' });
+          return null;
         }
       },
 
@@ -133,13 +205,19 @@ Object.assign(STORE, {
             lines.push('');
           });
 
-          lines.push('## 9. Hồ sơ 6 Năng lực Được Chứng Minh (Rubric 0–3)');
+          lines.push('## 9. Hồ sơ 6 Năng lực (Phân loại theo nguồn xác minh · Rubric 0–3)');
           const compSum = this.evaluateCompetencies(st);
           const actSum = this.calcLearningActivity(st);
           lines.push(`- **Chỉ số hoạt động học tập:** ${actSum.score}/100 (mức tham gia, không phải điểm thành thạo)`);
-          lines.push(`- **Năng lực đủ bằng chứng (≥ 2 độc lập):** ${compSum.assessedCount}/6 (${compSum.demonstratedCount}/6 ở Mức 3 · Tổng ${compSum.totalEvidences} bằng chứng)`);
+          lines.push(`- **Năng lực có ≥ 2 lượt thực hành:** ${compSum.assessedCount}/6 (${compSum.demonstratedCount}/6 đạt Mức 3 có máy kiểm chứng · Tổng ${compSum.totalEvidences} lượt: Máy kiểm chứng ${compSum.engineTotal}, Luyện tập do máy chấm ${compSum.machinePracticeTotal}, Tự đánh giá ${compSum.selfReportedTotal})`);
           compSum.competencies.forEach(c => {
-            const stLbl = c.hasEnoughData ? `${c.rubric.code} (${c.rubric.label}, TB ${c.avgScore.toFixed(1)}/3, ${c.evidenceCount} bằng chứng${c.engineCount ? `, ${c.engineCount} kiểm định bằng máy` : ''})` : `Chưa đủ bằng chứng (${c.evidenceCount}/${c.minRequired})`;
+            const mix = [];
+            if (c.engineCount) mix.push(`Máy kiểm chứng: ${c.engineCount}`);
+            if (c.machinePracticeCount) mix.push(`Luyện tập do máy chấm: ${c.machinePracticeCount}`);
+            if (c.selfReportedCount) mix.push(`Tự đánh giá: ${c.selfReportedCount}`);
+            const stLbl = c.hasEnoughData
+              ? `${c.rubric.code} (${c.rubric.label} · Nguồn: ${c.verificationLabel}, TB ${c.avgScore.toFixed(1)}/3, ${c.evidenceCount} lượt${mix.length ? `: ${mix.join(', ')}` : ''})`
+              : `Chưa đủ dữ liệu (${c.evidenceCount}/${c.minRequired} lượt thực hành${mix.length ? ` · ${mix.join(', ')}` : ''})`;
             lines.push(`- **${c.code} · ${c.name}:** ${stLbl}`);
           });
           lines.push('');
@@ -243,13 +321,23 @@ Object.assign(STORE, {
         }
       },
 
-      importJSON(rawText) {
+      importJSON(rawText, opts) {
         if (typeof rawText === 'string' && new TextEncoder().encode(rawText).byteLength > this.MAX_IMPORT_BYTES) {
-          throw new Error('Tệp sao lưu vượt quá giới hạn 5 MB.');
+          const msg = 'Tệp sao lưu vượt quá giới hạn 5 MB.';
+          const err = new Error(msg);
+          err.code = 'IMPORT_LIMIT_EXCEEDED';
+          throw err;
         }
         const parsed = JSON.parse(rawText);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid JSON');
         if (parsed.logosEncrypted) throw new Error('ENCRYPTED_BACKUP');
+        if (parsed.logosRecoveryBundle === true || Object.prototype.hasOwnProperty.call(parsed, 'logosRecoveryBundle')) {
+          const msg = 'Từ chối nhập trực tiếp: đây là Gói khôi phục sự cố (logosRecoveryBundle) gồm nhiều bản chụp, không phải tệp sao lưu đơn. Hãy mở tệp này, chọn rõ 1 bản ghi cần dùng (ví dụ "idb.state" hoặc "currentMemoryState"), lưu thành tệp .json riêng rồi mới nhập lại.';
+          this._emit('store:notify', { msg, opts: { duration: 8000 } });
+          const err = new Error(msg);
+          err.code = 'RECOVERY_BUNDLE';
+          throw err;
+        }
         if (this.isReadOnly()) {
           throw new Error('Ứng dụng đang ở chế độ chỉ đọc để bảo toàn dữ liệu hiện có; không thể nhập đè bản sao lưu.');
         }
@@ -268,9 +356,24 @@ Object.assign(STORE, {
           err.code = 'CORRUPT_SCHEMA';
           throw err;
         }
-        this.state = this.normalize(cls.state, { source: 'import' });
+        if (typeof this.validateBackupRoundTripLimits === 'function') {
+          const lim = this.validateBackupRoundTripLimits(cls.state);
+          if (!lim.ok) {
+            const msg = `Từ chối nhập để tránh cắt bớt dữ liệu: ${lim.violations.join('; ')}. Hồ sơ hiện có được giữ nguyên.`;
+            this._emit('store:notify', { msg, opts: { duration: 8000 } });
+            const err = new Error(msg);
+            err.code = 'IMPORT_LIMIT_EXCEEDED';
+            throw err;
+          }
+        }
+        const nextState = this.normalize(cls.state, { source: 'backup' });
+        if (typeof this._commitImportedState === 'function') {
+          return this._commitImportedState(nextState, { deferApplyUntilCommit: !!(opts && opts.deferApplyUntilCommit) });
+        }
+        this.state = nextState;
+        if (typeof this.markAllLessonDraftsStale === 'function') this.markAllLessonDraftsStale('after_import');
         this.applyContentPacks();
-        this.save();
+        return this.save();
       },
 
       allRecallCards() {

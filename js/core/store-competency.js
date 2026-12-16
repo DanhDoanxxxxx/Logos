@@ -56,8 +56,7 @@ Object.assign(STORE, {
 
       calcCalibrationStats(st) {
         const s = st || this.state || this.defaults();
-        const ansMap = (s.calibrationAnswers && typeof s.calibrationAnswers === 'object') ? s.calibrationAnswers : {};
-        const entries = Object.entries(ansMap).filter(([, v]) => v && typeof v === 'object');
+        const entries = this.getVerifiedCalibrationEntries(s);
         const answeredCount = entries.length;
         if (answeredCount === 0) {
           return {
@@ -75,17 +74,14 @@ Object.assign(STORE, {
         let sumBrier = 0;
         const binMap = Object.create(null);
         [50, 60, 70, 80, 90, 99].forEach(c => { binMap[c] = { conf: c, count: 0, correct: 0, actualPct: null }; });
-        entries.forEach(([, v]) => {
-          if (v.correct) correctCount++;
-          const rawConfNum = (v.conf === null || v.conf === undefined || v.conf === '') ? NaN : Number(v.conf);
-          const c = Math.max(50, Math.min(99, Number.isFinite(rawConfNum) ? Math.round(rawConfNum) : 70));
+        entries.forEach((e) => {
+          if (e.correct) correctCount++;
+          const c = e.conf;
           sumConf += c;
-          const p = c / 100;
-          const y = v.correct ? 1 : 0;
-          sumBrier += (p - y) ** 2;
+          sumBrier += e.brier;
           const nearest = [50, 60, 70, 80, 90, 99].reduce((best, b) => Math.abs(b - c) < Math.abs(best - c) ? b : best, 70);
           binMap[nearest].count++;
-          if (v.correct) binMap[nearest].correct++;
+          if (e.correct) binMap[nearest].correct++;
         });
         const accuracyPct = Math.round((correctCount / answeredCount) * 1000) / 10;
         const meanConfPct = Math.round((sumConf / answeredCount) * 10) / 10;
@@ -260,25 +256,14 @@ Object.assign(STORE, {
         });
 
         // 8. Quantitative Calibration Lab (Brier Score batches of 5 distinct whitelisted questions) -> machine_checked_practice (D-8 / C5)
-        const calQMap = new Map((Array.isArray(DATA.CALIBRATION_QUESTIONS) ? DATA.CALIBRATION_QUESTIONS : []).map(q => [q.id, q]));
-        const calEntries = Object.entries(s.calibrationAnswers && typeof s.calibrationAnswers === 'object' ? s.calibrationAnswers : {})
-          .filter(([qid, v]) => calQMap.has(qid) && v && typeof v === 'object')
-          .sort((a, b) => (Number(a[1].ts) || 0) - (Number(b[1].ts) || 0));
+        const calEntries = this.getVerifiedCalibrationEntries(s)
+          .sort((a, b) => a.ts - b.ts);
         const batchCount = Math.floor(calEntries.length / 5);
         for (let b = 0; b < batchCount; b++) {
           const slice = calEntries.slice(b * 5, (b + 1) * 5);
-          const sumBrier = slice.reduce((acc, [qid, v]) => {
-            const qDef = calQMap.get(qid);
-            const isCorrect = !!v.answer === !!qDef.answer;
-            const rawC = (v.conf === null || v.conf === undefined || v.conf === '') ? NaN : Number(v.conf);
-            const c = Number.isFinite(rawC) ? Math.max(50, Math.min(99, Math.round(rawC))) : 70;
-            const p = c / 100;
-            const y = isCorrect ? 1 : 0;
-            const recomputed = Math.round(((p - y) ** 2) * 10000) / 10000;
-            return acc + (Number.isFinite(recomputed) && recomputed >= 0 ? recomputed : 0.25);
-          }, 0);
+          const sumBrier = slice.reduce((acc, e) => acc + (Number.isFinite(e.brier) && e.brier >= 0 ? e.brier : 0.25), 0);
           const avgBrier = Math.round((sumBrier / 5) * 1000) / 1000;
-          const lastTs = slice[slice.length - 1][1].ts;
+          const lastTs = slice[slice.length - 1].ts;
           const dStr = lastTs ? this.localDateKey(lastTs) : today;
           const score = avgBrier <= 0.16 ? 3 : avgBrier <= 0.23 ? 2 : 1;
           pushEv('c6_calibration', 'calibration', `cal:batch_${b + 1}`, score, `Hiệu chỉnh định lượng đợt ${b + 1} (Brier: ${avgBrier.toFixed(3)})`, dStr, 'machine_checked_practice');
@@ -312,6 +297,19 @@ Object.assign(STORE, {
         return combined;
       },
 
+      getEvidenceVerificationMeta(verifiedBy) {
+        if (verifiedBy === 'engine') {
+          return { tier: 'engine_verified', label: 'Máy kiểm chứng', shortLabel: 'Máy kiểm chứng', cls: 'b-verified' };
+        }
+        if (verifiedBy === 'machine_checked_practice') {
+          return { tier: 'machine_checked_practice', label: 'Luyện tập do máy chấm', shortLabel: 'Máy chấm luyện tập', cls: 'b-theory' };
+        }
+        if (verifiedBy === 'rubric_selfcheck') {
+          return { tier: 'self_reported', label: 'Tự đánh giá (Rubric)', shortLabel: 'Tự đánh giá', cls: 'b-example' };
+        }
+        return { tier: 'self_reported', label: 'Tự ghi nhận (Cấu trúc)', shortLabel: 'Tự đánh giá', cls: 'b-example' };
+      },
+
       evaluateCompetencies(st) {
         const s = st || this.state || this.defaults();
         const defs = Array.isArray(DATA.COMPETENCIES) ? DATA.COMPETENCIES : [];
@@ -339,15 +337,40 @@ Object.assign(STORE, {
 
         let assessedCount = 0;
         let demonstratedCount = 0;
+        let machineVerifiedCompetencyCount = 0;
+        let machinePracticeCompetencyCount = 0;
+        let selfReportedOnlyCompetencyCount = 0;
         let totalEvidences = 0;
+        let engineTotal = 0;
+        let machinePracticeTotal = 0;
+        let selfReportedTotal = 0;
 
         const competencies = defs.map(def => {
-          const evList = Array.from(byComp[def.id].values());
+          const evList = Array.from(byComp[def.id].values()).map(ev => {
+            const meta = this.getEvidenceVerificationMeta(ev.verifiedBy);
+            return Object.assign({}, ev, {
+              verificationTier: meta.tier,
+              verificationLabel: meta.label
+            });
+          });
           const evidenceCount = evList.length;
           totalEvidences += evidenceCount;
+          const engineCount = evList.filter(x => x.verifiedBy === 'engine').length;
+          const machinePracticeCount = evList.filter(x => x.verifiedBy === 'machine_checked_practice').length;
+          const rubricSelfCheckCount = evList.filter(x => x.verifiedBy === 'rubric_selfcheck').length;
+          const structuralCount = evList.filter(x => x.verifiedBy === 'structural').length;
+          const selfReportedCount = rubricSelfCheckCount + structuralCount;
+          engineTotal += engineCount;
+          machinePracticeTotal += machinePracticeCount;
+          selfReportedTotal += selfReportedCount;
+
           const hasEnoughData = evidenceCount >= minReq;
           let level = 0;
           let avgScore = 0;
+          let verificationStatus = 'insufficient';
+          let verificationLabel = 'Chưa đủ lượt thực hành';
+          let verificationCls = 'b-example';
+
           if (hasEnoughData) {
             assessedCount++;
             avgScore = Math.round((evList.reduce((acc, x) => acc + x.rubricScore, 0) / evidenceCount) * 100) / 100;
@@ -356,10 +379,38 @@ Object.assign(STORE, {
             else if (avgScore >= 1.6) level = 2;
             else level = 1;
             if (def.id === 'c6_calibration' && level > 2) level = 2;
-            if (level === 3 && def.id !== 'c6_calibration') demonstratedCount++;
+            // Tự tick rubric ở bài học không có kiểm chứng máy hoặc cấu trúc phân tích độc lập -> khóa trần tối đa Mức 2
+            if (engineCount === 0 && machinePracticeCount === 0 && structuralCount === 0 && rubricSelfCheckCount > 0 && level > 2) {
+              level = 2;
+            }
+
+            if (engineCount >= minReq) {
+              verificationStatus = 'engine_verified';
+              verificationLabel = 'Máy kiểm chứng';
+              verificationCls = 'b-verified';
+              machineVerifiedCompetencyCount++;
+            } else if (engineCount > 0) {
+              verificationStatus = 'partial_engine_verified';
+              verificationLabel = 'Có máy kiểm chứng (một phần)';
+              verificationCls = 'b-theory';
+            } else if (machinePracticeCount > 0) {
+              verificationStatus = 'machine_checked_practice';
+              verificationLabel = 'Luyện tập do máy chấm';
+              verificationCls = 'b-theory';
+              machinePracticeCompetencyCount++;
+            } else {
+              verificationStatus = 'self_reported';
+              verificationLabel = 'Tự đánh giá';
+              verificationCls = 'b-example';
+              selfReportedOnlyCompetencyCount++;
+            }
+
+            // Chỉ tính vào demonstratedCount khi đạt Mức 3 và có đủ nguồn Máy kiểm chứng
+            if (level === 3 && def.id !== 'c6_calibration' && engineCount >= minReq) {
+              demonstratedCount++;
+            }
           }
-          const engineCount = evList.filter(x => x.verifiedBy === 'engine').length;
-          const machinePracticeCount = evList.filter(x => x.verifiedBy === 'machine_checked_practice').length;
+
           return {
             id: def.id,
             code: def.code,
@@ -372,11 +423,17 @@ Object.assign(STORE, {
             evidenceCount,
             engineCount,
             machinePracticeCount,
+            rubricSelfCheckCount,
+            structuralCount,
+            selfReportedCount,
+            verificationStatus,
+            verificationLabel,
+            verificationCls,
             minRequired: minReq,
             hasEnoughData,
             avgScore,
             level,
-            rubric: rubricMap[level] || { level, code: 'L' + level, label: 'Chưa đủ bằng chứng', cls: 'b-example', desc: '' },
+            rubric: rubricMap[level] || { level, code: 'L' + level, label: 'Chưa đủ dữ liệu', cls: 'b-example', desc: '' },
             evidences: evList.slice(0, 6)
           };
         });
@@ -385,7 +442,13 @@ Object.assign(STORE, {
           competencies,
           assessedCount,
           demonstratedCount,
+          machineVerifiedCompetencyCount,
+          machinePracticeCompetencyCount,
+          selfReportedOnlyCompetencyCount,
           totalEvidences,
+          engineTotal,
+          machinePracticeTotal,
+          selfReportedTotal,
           hasAnyAssessed: assessedCount > 0
         };
       }

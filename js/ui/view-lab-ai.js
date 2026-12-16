@@ -348,6 +348,7 @@ Object.assign(UI, {
       },
 
       saveCustomLabCase() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         this.flushActiveInputs();
         const d = this.customLabDraft;
         if (!d.title.trim() || !d.claim.trim()) {

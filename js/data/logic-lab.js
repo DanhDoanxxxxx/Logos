@@ -1233,20 +1233,20 @@ Object.assign(DATA, {
           explain: 'SAI. Một lập luận có thể có tiền đề và kết luận đều đúng thực tế nhưng kết luận không rút ra tất yếu từ tiền đề (ví dụ: “Hà Nội ở Việt Nam; nước sôi ở 100°C; vậy Trái Đất quay quanh Mặt Trời”).'
         },
         {
-          id: 'cal2',
-          topic: 'L1 · Logic cổ điển',
-          statement: 'Trong logic mệnh đề cổ điển, từ hai tiền đề mâu thuẫn nhau (P và ¬P), bất kỳ kết luận Q nào cũng được xếp là Hợp lệ hình thức (Ex Falso Quodlibet).',
-          answer: true,
-          source: 'Xưởng Logic · Nguyên lý Bùng nổ (Logic mệnh đề cổ điển)',
-          explain: 'ĐÚNG. Vì không tồn tại dòng bảng chân trị nào mà cả P và ¬P cùng Đúng, nên không có dòng phản ví dụ (tuy nhiên lập luận đó không bao giờ Đúng đắn / Sound).'
-        },
-        {
           id: 'cal3',
           topic: 'L10 · Xác suất Bayes',
           statement: 'Với xét nghiệm có độ nhạy 99% và độ đặc hiệu 99% áp dụng cho căn bệnh có tỷ lệ nền 0,1% (1/1.000), một người dương tính có xác suất mắc bệnh thực sự trên 50%.',
           answer: false,
           source: 'Bài L10 · Gigerenzer & Hoffrage (1995), Tần suất tự nhiên',
           explain: 'SAI. Trên 1.000 người chỉ có 1 người bệnh (~0,99 dương tính thật) nhưng có 999 người khỏe (~9,99 dương tính giả) → xác suất mắc bệnh thực sự chỉ khoảng 9,0%.'
+        },
+        {
+          id: 'cal2',
+          topic: 'L1 · Logic cổ điển',
+          statement: 'Trong logic mệnh đề cổ điển, từ hai tiền đề mâu thuẫn nhau (P và ¬P), bất kỳ kết luận Q nào cũng được xếp là Hợp lệ hình thức (Ex Falso Quodlibet).',
+          answer: true,
+          source: 'Xưởng Logic · Nguyên lý Bùng nổ (Logic mệnh đề cổ điển)',
+          explain: 'ĐÚNG. Vì không tồn tại dòng bảng chân trị nào mà cả P và ¬P cùng Đúng, nên không có dòng phản ví dụ (tuy nhiên lập luận đó không bao giờ Đúng đắn / Sound).'
         },
         {
           id: 'cal4',
@@ -1257,12 +1257,28 @@ Object.assign(DATA, {
           explain: 'ĐÚNG. Người tham gia thường chỉ thử các bộ số tuân theo quy tắc hẹp họ nghĩ ra (như 4–6–8, 10–12–14) thay vì thử bộ số phá vỡ giả thuyết để kiểm chứng.'
         },
         {
+          id: 'cal17',
+          topic: 'L5 · Trí nhớ & Nhận thức',
+          statement: 'Nghiên cứu của Talarico & Rubin (2003) về ký ức sự kiện chấn động (flashbulb memories) cho thấy người nhớ thường giữ mức tin chủ quan rất cao dù độ nhất quán giữa các lần kể lại giảm theo thời gian tương tự ký ức đời thường.',
+          answer: true,
+          source: 'Bài L5 · Talarico & Rubin (2003), Psychological Science',
+          explain: 'ĐÚNG. Talarico & Rubin (2003) đo độ nhất quán giữa các lần kể lại theo thời gian và mức tin chủ quan vào ký ức; kết quả cho thấy độ nhất quán giảm tương tự ký ức đời thường, trong khi mức tin chủ quan vào ký ức chấn động vẫn giữ ở mức rất cao.'
+        },
+        {
           id: 'cal5',
           topic: 'Di sản · Kiểm chứng nguồn',
           statement: 'Câu trích dẫn “Rất nhiều người tưởng mình đang tư duy khi họ chỉ đơn thuần là đang sắp xếp lại các định kiến của mình” xuất hiện nguyên văn trong sách Pragmatism (1907) của William James.',
           answer: false,
           source: 'Di sản Tư tưởng · Respectfully Quoted (1989) & Zion’s Herald (1906)',
           explain: 'SAI. Câu này không có trong tác phẩm của William James; bản in sớm nhất ghi nhận trên tuần báo Zion’s Herald (7/11/1906) dẫn lời W. F. Oldham.'
+        },
+        {
+          id: 'cal16',
+          topic: 'L2 · Ngụy biện & Nguồn',
+          statement: 'Nếu một người nói có động cơ cá nhân hoặc xung đột lợi ích rõ ràng, mọi luận điểm mà họ đưa ra chắc chắn là sai về mặt sự thật.',
+          answer: false,
+          source: 'Bài L2 · Walton (1998), Ad Hominem Arguments',
+          explain: 'SAI. Xung đột lợi ích là tín hiệu cảnh báo cần kiểm chứng nguồn độc lập kỹ hơn, nhưng tự nó không chứng minh nội dung phát biểu sai (quy kết như vậy là ngụy biện Đả kích cá nhân hoàn cảnh).'
         },
         {
           id: 'cal6',
@@ -1289,6 +1305,14 @@ Object.assign(DATA, {
           explain: 'ĐÚNG. p-value đo xác suất thấy dữ liệu cực đoan như vậy NẾU H0 đúng — không phải xác suất H0 đúng sau khi thấy dữ liệu (nhầm hai đại lượng này là lỗi đảo xác suất có điều kiện).'
         },
         {
+          id: 'cal18',
+          topic: 'L7 · Toulmin & Steelman',
+          statement: 'Kỹ thuật Steelman yêu cầu tái dựng phiên bản mạnh nhất, mạch lạc nhất của lập luận đối lập trước khi phản biện, thay vì tấn công phiên bản yếu nhất của nó.',
+          answer: true,
+          source: 'Bài L7 · Nguyên tắc Thiện chí (Principle of Charity) & Steelman',
+          explain: 'ĐÚNG. Steelman đối lập với ngụy biện Người rơm (Straw Man): nếu lập luận của ta đứng vững trước phiên bản mạnh nhất của đối phương thì kết luận mới đáng tin hơn.'
+        },
+        {
           id: 'cal9',
           topic: 'Di sản · Socrates & Plato',
           statement: 'Tác phẩm Cộng hòa (Republic) của Plato là bản ghi chép nguyên văn quan điểm riêng của Socrates lịch sử, không phải học thuyết triết học–chính trị của Plato.',
@@ -1297,20 +1321,28 @@ Object.assign(DATA, {
           explain: 'SAI. Socrates lịch sử không viết sách; học giới phân biệt đối thoại thời kỳ đầu (gần tinh thần chất vấn của Socrates hơn) với đối thoại thời kỳ giữa như Republic, nơi nhân vật “Socrates” phát ngôn cho học thuyết riêng của Plato.'
         },
         {
-          id: 'cal10',
-          topic: 'L14 · Đính chính thông tin',
-          statement: 'Nghiên cứu quy mô lớn của Wood & Porter (2019, trên 10.100 người) cho thấy nhìn chung người đọc vẫn cập nhật nhận thức sự kiện khi gặp đính chính rõ ràng, thay vì luôn bị hiệu ứng phản tác dụng (Backfire Effect).',
-          answer: true,
-          source: 'Bài L14 · Wood & Porter (2019), Political Behavior',
-          explain: 'ĐÚNG. Backfire Effect từng được nhắc nhiều sau nghiên cứu nhỏ hơn năm 2010 nhưng hiếm khi tái lập trên quy mô lớn năm 2019.'
-        },
-        {
           id: 'cal11',
           topic: 'Xưởng Logic · Tam đoạn luận',
           statement: 'Theo logic Boolean hiện đại, từ hai tiền đề toàn xưng (“Mọi M là P” và “Mọi S là M”) ta luôn suy ra hợp lệ vô điều kiện rằng “Có ít nhất một S là P”.',
           answer: false,
           source: 'Xưởng Logic · Ngụy biện Tồn tại (AAI-1)',
           explain: 'SAI. Trong logic hiện đại, câu toàn xưng “Mọi S là M” không bảo đảm tập S có phần tử tồn tại thật; rút ra “Một số S là P” mắc Ngụy biện Tồn tại.'
+        },
+        {
+          id: 'cal19',
+          topic: 'L5 & L9 · Thiên kiến Sẵn có',
+          statement: 'Nếu một loại tai nạn được báo chí đưa tin dày đặc khiến ta lập tức nghĩ ra nhiều ví dụ, thì loại tai nạn đó chắc chắn xảy ra thường xuyên hơn những rủi ro ít được đưa tin.',
+          answer: false,
+          source: 'Bài L5 & L9 · Tversky & Kahneman (1973), Cognitive Psychology',
+          explain: 'SAI. Đây là lối tắt Sẵn có (Availability Heuristic, Tversky & Kahneman 1973): ta thường ước lượng tần suất hoặc xác suất của một sự kiện dựa trên mức độ dễ nghĩ ra ví dụ, nhưng mức độ dễ nhớ hay nổi bật truyền thông không phản ánh tỷ lệ xảy ra thực tế.'
+        },
+        {
+          id: 'cal10',
+          topic: 'L14 · Đính chính thông tin',
+          statement: 'Nghiên cứu quy mô lớn của Wood & Porter (2019, trên 10.100 người) cho thấy nhìn chung người đọc vẫn cập nhật nhận thức sự kiện khi gặp đính chính rõ ràng, thay vì luôn bị hiệu ứng phản tác dụng (Backfire Effect).',
+          answer: true,
+          source: 'Bài L14 · Wood & Porter (2019), Political Behavior',
+          explain: 'ĐÚNG. Backfire Effect từng được nhắc nhiều sau nghiên cứu nhỏ hơn năm 2010 nhưng hiếm khi tái lập trên quy mô lớn năm 2019.'
         },
         {
           id: 'cal12',
@@ -1335,6 +1367,14 @@ Object.assign(DATA, {
           answer: true,
           source: 'Bài L8 · Wineburg & McGrew (2019), Teachers College Record',
           explain: 'ĐÚNG. Đọc dọc quá kỹ một trang chưa biết rõ uy tín dễ khiến người đọc bị giao diện chuyên nghiệp và dẫn nguồn vòng tròn đánh lừa.'
+        },
+        {
+          id: 'cal20',
+          topic: 'L4 · Chống thần tượng hóa tri thức',
+          statement: 'Một nguồn sơ cấp (primary source) vẫn có thể chứa thiên lệch, sai sót quan sát hoặc góc nhìn cục bộ của người ghi chép, nên vẫn cần đối chiếu chéo thay vì tin tuyệt đối.',
+          answer: true,
+          source: 'Bài L4 · Phương pháp phê phán sử liệu & đối chiếu nguồn',
+          explain: 'ĐÚNG. Nguồn sơ cấp gần với sự kiện gốc hơn nguồn thứ cấp, nhưng nhân chứng hay tác giả vẫn chịu giới hạn bối cảnh, ký ức và lợi ích — cần kiểm chứng hội tụ với các nguồn khác.'
         },
         {
           id: 'cal15',

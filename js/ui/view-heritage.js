@@ -219,9 +219,25 @@ Object.assign(UI, {
             </div>
           `;
         } else {
-          const d = STORE.state.heritageDraft;
+          const d = this._stagedHeritageForm || STORE.state.heritageDraft;
           const rb = d.rubric || { ev: false, steel: false, hist: false, fals: false };
           const score = [rb.ev, rb.steel, rb.hist, rb.fals].filter(Boolean).length;
+          const pd = this._pendingHeritageDraft;
+          const pdBanner = pd ? (() => {
+            const pRb = pd.rubric || { ev: false, steel: false, hist: false, fals: false };
+            const pScore = [pRb.ev, pRb.steel, pRb.hist, pRb.fals].filter(Boolean).length;
+            const stMap = { conditional: 'Đánh giá có điều kiện', support_cond: 'Ủng hộ có điều kiện', critique_focus: 'Phản biện trọng tâm' };
+            return `
+              <div id="h-pending-draft-banner" class="vbar-soft stack-sm t-125" aria-live="polite">
+                <strong>Có bản nháp bài Di sản 9 bước tạm giữ trong lúc khôi phục (chưa ghi vào hồ sơ):</strong>
+                <div class="muted t-12">Đối tượng: ${this.esc(pd.target || '(trống)')} · Lập trường: ${this.esc(stMap[pd.stance] || pd.stance || 'Đánh giá có điều kiện')} · ${pScore}/4 tiêu chí</div>
+                <div class="row gap-6">
+                  <button type="button" class="btn btn-primary btn-sm" data-act="restorePendingHeritageDraft">Đưa bản nháp vào biểu mẫu</button>
+                  <button type="button" class="btn btn-sm" data-act="discardPendingHeritageDraft">Bỏ bản nháp tạm</button>
+                </div>
+              </div>
+            `;
+          })() : '';
           const presets = [
             { id: 'p1', label: 'Tống Nho' },
             { id: 'p2', label: 'Aristotle' },
@@ -239,6 +255,7 @@ Object.assign(UI, {
 
           sub = `
             <div class="stack-md">
+              ${pdBanner}
               <p class="muted t-135">Không cần chọn hoàn toàn ủng hộ hay phản đối — một đánh giá có điều kiện, thấy rõ cả đóng góp lẫn giới hạn, thường chặt chẽ nhất.</p>
 
               <div class="chip-rail">
@@ -361,6 +378,7 @@ Object.assign(UI, {
       },
 
       saveQuoteReflection(qId) {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         const q = DATA.HERITAGE_QUOTES.find(x => x.id === qId);
         const text = (document.getElementById('hq-input-' + qId)?.value || '').trim();
         if (!text) {
@@ -382,7 +400,6 @@ Object.assign(UI, {
       },
 
       applyHeritagePreset(pid) {
-        this.syncHeritageDraft(false);
         const map = {
           p1: 'Tống Nho (Trình Chu Lý học)',
           p2: 'Aristotle (Logic & Politics)',
@@ -397,12 +414,63 @@ Object.assign(UI, {
           p11: 'Ibn al-Haytham (Alhazen · Kitab al-Manazir)',
           p12: 'Lê Quý Đôn (Khảo biện & Vân đài loại ngữ)'
         };
-        STORE.state.heritageDraft.target = map[pid] || '';
+        const targetVal = map[pid] || '';
+        if ((typeof STORE !== 'undefined' && STORE && STORE._pendingImportCount > 0) || this._stagedHeritageForm) {
+          const cap = this.captureHeritageFormDraft();
+          cap.target = targetVal;
+          this._pendingHeritageDraft = cap;
+          if (this._stagedHeritageForm) this._stagedHeritageForm = JSON.parse(JSON.stringify(cap));
+          const el = document.getElementById('h-target');
+          if (el) el.value = targetVal;
+          return;
+        }
+        this.syncHeritageDraft(false);
+        STORE.state.heritageDraft.target = targetVal;
         STORE.save();
         this.render();
       },
 
+      captureHeritageFormDraft(overrideStance) {
+        const g = id => document.getElementById(id)?.value;
+        const c = id => document.getElementById(id)?.checked;
+        const base = this._stagedHeritageForm || this._pendingHeritageDraft || STORE.state.heritageDraft || STORE.defaults().heritageDraft;
+        const activeStanceBtn = document.querySelector('#her-panel [data-act="setHeritageStance"].active');
+        const stance = overrideStance || (activeStanceBtn && activeStanceBtn.dataset.a) || base.stance || 'conditional';
+        const out = {
+          target: g('h-target') !== undefined ? g('h-target') : (base.target || ''),
+          stance,
+          rubric: {
+            ev: c('rb-ev') !== undefined ? !!c('rb-ev') : !!(base.rubric && base.rubric.ev),
+            steel: c('rb-steel') !== undefined ? !!c('rb-steel') : !!(base.rubric && base.rubric.steel),
+            hist: c('rb-hist') !== undefined ? !!c('rb-hist') : !!(base.rubric && base.rubric.hist),
+            fals: c('rb-fals') !== undefined ? !!c('rb-fals') : !!(base.rubric && base.rubric.fals)
+          }
+        };
+        ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'].forEach(k => {
+          const v = g('h-' + k);
+          out[k] = v !== undefined ? v : (base[k] || '');
+        });
+        return out;
+      },
+
+      restorePendingHeritageDraft() {
+        if (!this._pendingHeritageDraft) return;
+        this._stagedHeritageForm = JSON.parse(JSON.stringify(this._pendingHeritageDraft));
+        this.heritageTab = 'exercise';
+        this.render();
+        this.toast('Đã đưa bản nháp Di sản vào biểu mẫu (chưa ghi vào hồ sơ — hãy bấm Lưu để xác nhận).');
+      },
+
+      discardPendingHeritageDraft() {
+        this._pendingHeritageDraft = null;
+        this._stagedHeritageForm = null;
+        this.render();
+        this.toast('Đã bỏ bản nháp Di sản tạm.');
+      },
+
       clearHeritageDraft() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
+        this._stagedHeritageForm = null;
         STORE.state.heritageDraft = STORE.defaults().heritageDraft;
         STORE.state.heritageDraft.target = '';
         STORE.save();
@@ -411,6 +479,23 @@ Object.assign(UI, {
       },
 
       setHeritageStance(st) {
+        if (typeof STORE !== 'undefined' && STORE && STORE._pendingImportCount > 0) {
+          this._pendingHeritageDraft = this.captureHeritageFormDraft(st);
+          ['conditional', 'support_cond', 'critique_focus'].forEach(k => {
+            const btn = document.getElementById('h-stance-' + k);
+            if (btn) {
+              btn.classList.toggle('active', k === st);
+              btn.setAttribute('aria-pressed', k === st ? 'true' : 'false');
+            }
+          });
+          return;
+        }
+        if (this._stagedHeritageForm) {
+          this._stagedHeritageForm = this.captureHeritageFormDraft(st);
+          this._pendingHeritageDraft = JSON.parse(JSON.stringify(this._stagedHeritageForm));
+          this.render({ preserveFocus: true });
+          return;
+        }
         this.syncHeritageDraft(false);
         STORE.state.heritageDraft.stance = st;
         STORE.save({ light: true });
@@ -424,47 +509,80 @@ Object.assign(UI, {
         this.render();
       },
 
-      syncHeritageDraft(notify) {
-        const g = id => document.getElementById(id)?.value;
-        const c = id => document.getElementById(id)?.checked;
-        const d = STORE.state.heritageDraft;
-        let changed = false;
-        const tVal = g('h-target');
-        if (tVal !== undefined && tVal !== d.target) { d.target = tVal; changed = true; }
-        ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'].forEach(k => {
-          const v = g('h-' + k);
-          if (v !== undefined && v !== d[k]) { d[k] = v; changed = true; }
-        });
-        if (c('rb-ev') !== undefined) {
-          const prevRb = d.rubric || { ev: false, steel: false, hist: false, fals: false };
-          const nextRb = { ev: !!c('rb-ev'), steel: !!c('rb-steel'), hist: !!c('rb-hist'), fals: !!c('rb-fals') };
-          if (nextRb.ev !== !!prevRb.ev || nextRb.steel !== !!prevRb.steel || nextRb.hist !== !!prevRb.hist || nextRb.fals !== !!prevRb.fals) {
-            changed = true;
-          }
-          d.rubric = nextRb;
+      syncHeritageDraft(notify, opts) {
+        const commitStaged = !!(opts && opts.commitStaged);
+        if (typeof STORE !== 'undefined' && STORE && STORE._pendingImportCount > 0) {
+          this._pendingHeritageDraft = this.captureHeritageFormDraft();
           const badge = document.getElementById('rb-score-badge');
           if (badge) {
-            const score = [d.rubric.ev, d.rubric.steel, d.rubric.hist, d.rubric.fals].filter(Boolean).length;
+            const rb = this._pendingHeritageDraft.rubric;
+            const score = [rb.ev, rb.steel, rb.hist, rb.fals].filter(Boolean).length;
             badge.textContent = `${score}/4 tiêu chí`;
             badge.className = `badge ${score === 4 ? 'b-verified' : 'b-example'}`;
           }
+          if (notify && typeof this.blockIfRestorePending === 'function') this.blockIfRestorePending();
+          return;
+        }
+        if (this._stagedHeritageForm && !notify && !commitStaged) {
+          this._stagedHeritageForm = this.captureHeritageFormDraft();
+          this._pendingHeritageDraft = JSON.parse(JSON.stringify(this._stagedHeritageForm));
+          const badge = document.getElementById('rb-score-badge');
+          if (badge) {
+            const rb = this._stagedHeritageForm.rubric;
+            const score = [rb.ev, rb.steel, rb.hist, rb.fals].filter(Boolean).length;
+            badge.textContent = `${score}/4 tiêu chí`;
+            badge.className = `badge ${score === 4 ? 'b-verified' : 'b-example'}`;
+          }
+          return;
+        }
+        const captured = this.captureHeritageFormDraft();
+        const d = STORE.state.heritageDraft;
+        let changed = false;
+        if (captured.target !== d.target) { d.target = captured.target; changed = true; }
+        if (captured.stance !== d.stance) { d.stance = captured.stance; changed = true; }
+        ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'].forEach(k => {
+          if (captured[k] !== d[k]) { d[k] = captured[k]; changed = true; }
+        });
+        const prevRb = d.rubric || { ev: false, steel: false, hist: false, fals: false };
+        const nextRb = captured.rubric;
+        if (nextRb.ev !== !!prevRb.ev || nextRb.steel !== !!prevRb.steel || nextRb.hist !== !!prevRb.hist || nextRb.fals !== !!prevRb.fals) {
+          changed = true;
+        }
+        d.rubric = nextRb;
+        const badge = document.getElementById('rb-score-badge');
+        if (badge) {
+          const score = [d.rubric.ev, d.rubric.steel, d.rubric.hist, d.rubric.fals].filter(Boolean).length;
+          badge.textContent = `${score}/4 tiêu chí`;
+          badge.className = `badge ${score === 4 ? 'b-verified' : 'b-example'}`;
+        }
+        if (notify || commitStaged) {
+          this._stagedHeritageForm = null;
+          this._pendingHeritageDraft = null;
         }
         if (changed || notify) STORE.save();
         if (notify) this.toast('Đã lưu bản nháp.');
       },
 
       submitHeritageWork() {
-        this.syncHeritageDraft(false);
-        const d = STORE.state.heritageDraft;
-        if (!d.target.trim() || !d.s1.trim() || !d.s8.trim()) {
+        if (typeof STORE !== 'undefined' && STORE && STORE._pendingImportCount > 0) {
+          this._pendingHeritageDraft = this.captureHeritageFormDraft();
+          if (typeof this.blockIfRestorePending === 'function') this.blockIfRestorePending();
+          return;
+        }
+        const preview = this.captureHeritageFormDraft();
+        if (!preview.target.trim() || !preview.s1.trim() || !preview.s8.trim()) {
           this.toast('Vui lòng điền tối thiểu Đối tượng, Bước 1 và Bước 8.');
           return;
         }
+        this.syncHeritageDraft(false, { commitStaged: true });
+        const d = STORE.state.heritageDraft;
         STORE.state.heritageWorks.unshift({
           id: STORE.uid('hw'),
           date: STORE.localDateKey(),
           data: JSON.parse(JSON.stringify(d))
         });
+        this._pendingHeritageDraft = null;
+        this._stagedHeritageForm = null;
         STORE.save();
         this.toast('Đã lưu bài phân tích 9 bước vào Hồ sơ Phản biện!');
         this.render();

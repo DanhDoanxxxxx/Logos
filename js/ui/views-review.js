@@ -303,6 +303,7 @@ Object.assign(UI, {
       },
 
       addJournal() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         const g = id => (document.getElementById(id)?.value || '').trim();
         const topic = g('j-topic'), before = g('j-before'), after = g('j-after');
         if (!topic || !before || !after) {
@@ -332,6 +333,7 @@ Object.assign(UI, {
       },
 
       deleteListItemWithUndo(listKey, id, label, flushFirst) {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         if (flushFirst) this.flushActiveInputs();
         const arr = STORE.state[listKey];
         if (!Array.isArray(arr)) return;
@@ -394,6 +396,7 @@ Object.assign(UI, {
       },
 
       addCustomRecallCard() {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         const topic = (document.getElementById('nc-topic')?.value || '').trim() || 'Tự tạo';
         const q = (document.getElementById('nc-q')?.value || '').trim();
         const a = (document.getElementById('nc-a')?.value || '').trim();
@@ -413,6 +416,7 @@ Object.assign(UI, {
       },
 
       deleteCustomRecallCard(id) {
+        if (typeof this.blockIfRestorePending === 'function' && this.blockIfRestorePending()) return;
         this.flushActiveInputs();
         const idx = STORE.state.customRecallCards.findIndex(c => c.id === id);
         if (idx < 0) return;

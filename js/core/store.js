@@ -13,6 +13,8 @@
       MAX_IMPORT_BYTES: 5 * 1024 * 1024,
       MAX_LIST_ITEMS: 500,
       MAX_TEXT_LEN: 10000,
+      MAX_BACKUP_LIST_ITEMS: 5000,
+      MAX_BACKUP_TEXT_LEN: 250000,
       MAX_CONTENT_PACKS: 20,
       state: null,
       _dataRev: 0,
@@ -69,7 +71,7 @@
           reviewLog: {},
           aiSessions: {},
           contentPacks: [],
-          onboarding: { goal: '', done: false },
+          onboarding: { goal: '', done: false, first10: null },
           challengeProgress: {},
           lessonRubrics: {},
           competencyEvidence: [],
@@ -169,10 +171,96 @@
         return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
       },
 
+      validateBackupRoundTripLimits(candidate) {
+        const violations = [];
+        if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+          return { ok: true, violations };
+        }
+        const maxList = this.MAX_BACKUP_LIST_ITEMS || 5000;
+        const maxText = this.MAX_BACKUP_TEXT_LEN || 250000;
+        const listKeys = ['reflections', 'journal', 'critiques', 'heritageWorks', 'customLabCases', 'premortems', 'customRecallCards'];
+        for (const lk of listKeys) {
+          if (Array.isArray(candidate[lk]) && candidate[lk].length > maxList) {
+            violations.push(`Danh sách ${lk} có ${candidate[lk].length} mục (vượt giới hạn an toàn ${maxList} mục)`);
+          }
+        }
+        let maxFoundLen = 0;
+        let maxFoundField = '';
+        const scanText = (val, path) => {
+          if (typeof val === 'string') {
+            if (val.length > maxText && val.length > maxFoundLen) {
+              maxFoundLen = val.length;
+              maxFoundField = path;
+            }
+            return;
+          }
+          if (!val || typeof val !== 'object') return;
+          if (Array.isArray(val)) {
+            for (let i = 0; i < val.length; i++) scanText(val[i], `${path}[${i}]`);
+            return;
+          }
+          for (const [k, v] of Object.entries(val)) {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+            scanText(v, path ? `${path}.${k}` : k);
+          }
+        };
+        const textRoots = ['lessonInputs', 'reflections', 'journal', 'critiques', 'heritageWorks', 'heritageDraft', 'labAudits', 'customLabCases', 'premortems', 'customRecallCards', 'aiSessions', 'challengeProgress'];
+        for (const rk of textRoots) {
+          if (candidate[rk] !== undefined) scanText(candidate[rk], rk);
+        }
+        if (maxFoundLen > maxText) {
+          violations.push(`Trường ${maxFoundField} dài ${maxFoundLen} ký tự (vượt giới hạn an toàn ${maxText} ký tự/trường)`);
+        }
+        return { ok: violations.length === 0, violations };
+      },
+
+      getCalibrationQuestionMap() {
+        const list = (typeof DATA !== 'undefined' && DATA && Array.isArray(DATA.CALIBRATION_QUESTIONS))
+          ? DATA.CALIBRATION_QUESTIONS
+          : [];
+        const map = new Map();
+        for (let i = 0; i < list.length; i++) {
+          const q = list[i];
+          if (q && typeof q.id === 'string' && q.id) map.set(q.id, q);
+        }
+        return map;
+      },
+
+      evaluateCalibrationAnswer(qid, rawEntry, qMap) {
+        if (typeof qid !== 'string' || !qid || !rawEntry || typeof rawEntry !== 'object') return null;
+        const map = qMap || this.getCalibrationQuestionMap();
+        const qDef = map.get(qid);
+        if (!qDef) return null;
+        const rawConfNum = (rawEntry.conf === null || rawEntry.conf === undefined || rawEntry.conf === '') ? NaN : Number(rawEntry.conf);
+        const conf = Number.isFinite(rawConfNum) ? Math.max(50, Math.min(99, Math.round(rawConfNum))) : 70;
+        const answer = !!rawEntry.answer;
+        const correct = answer === !!qDef.answer;
+        const p = conf / 100;
+        const y = correct ? 1 : 0;
+        const brier = Math.round(((p - y) ** 2) * 10000) / 10000;
+        const rawTs = Number(rawEntry.ts);
+        const ts = (Number.isFinite(rawTs) && rawTs >= 0) ? rawTs : 0;
+        return { qid, qDef, answer, conf, correct, brier, ts };
+      },
+
+      getVerifiedCalibrationEntries(st) {
+        const s = st || this.state || this.defaults();
+        const ansMap = (s && s.calibrationAnswers && typeof s.calibrationAnswers === 'object') ? s.calibrationAnswers : {};
+        const qMap = this.getCalibrationQuestionMap();
+        const out = [];
+        Object.entries(ansMap).forEach(([qid, rawEntry]) => {
+          const scored = this.evaluateCalibrationAnswer(qid, rawEntry, qMap);
+          if (scored) out.push(scored);
+        });
+        return out;
+      },
+
       normalize(parsed, opts) {
-        const source = (opts && opts.source === 'persisted') ? 'persisted' : 'import';
-        const capLists = source !== 'persisted';
+        const source = (opts && (opts.source === 'persisted' || opts.source === 'backup')) ? opts.source : 'import';
+        const preserveContent = source === 'persisted' || source === 'backup';
+        const capLists = !preserveContent;
         const truncatedLists = [];
+        const largeLists = [];
         let droppedCalConf = 0;
         const base = this.defaults();
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
@@ -202,10 +290,14 @@
 
         const maxItems = this.MAX_LIST_ITEMS;
         const maxText = this.MAX_TEXT_LEN;
-        const safeStr = (v, fallback = '', lim = maxText) => (typeof v === 'string' ? v.slice(0, lim) : fallback);
+        const safeStr = (v, fallback = '', lim = maxText) => (typeof v === 'string' ? (preserveContent ? v : v.slice(0, lim)) : fallback);
         const safeDate = v => (this.isValidCalendarDate(v) ? v.trim() : today);
         const capLearnerList = (arr, name) => {
-          if (!capLists || arr.length <= maxItems) return arr;
+          if (arr.length <= maxItems) return arr;
+          if (!capLists) {
+            if (source === 'backup') largeLists.push(`${name} (${arr.length} mục)`);
+            return arr;
+          }
           truncatedLists.push(`${name} (cắt ${arr.length - maxItems}/${arr.length}, giữ ${maxItems})`);
           return arr.slice(0, maxItems);
         };
@@ -360,7 +452,7 @@
             ).map((c, idx) => ({
                 id: safeId(c.id, 'crc', idx),
                 topic: safeStr(c.topic, 'Tự tạo', 120).trim() || 'Tự tạo',
-                q: c.q.trim().slice(0, 1000),
+                q: preserveContent ? c.q.trim() : c.q.trim().slice(0, 1000),
                 a: safeStr(c.a, '', 3000),
                 custom: true
               }))
@@ -401,14 +493,14 @@
         if (isObj(parsed.aiSessions)) {
           Object.entries(parsed.aiSessions).forEach(([sKey, arr]) => {
             if (!isSafeKey(sKey) || !/^[a-zA-Z0-9_:-]{1,64}$/.test(sKey) || !Array.isArray(arr)) return;
-            const cleaned = arr
+            const cleaned = (preserveContent ? arr.filter(m => isObj(m) && typeof m.text === 'string' && m.text.trim().length > 0) : arr
               .filter(m => isObj(m) && typeof m.text === 'string' && m.text.trim().length > 0)
-              .slice(-20)
+              .slice(-20))
               .map(m => {
                 const entry = {
                   role: m.role === 'model' ? 'model' : 'user',
-                  text: m.text.slice(0, 8000),
-                  mode: safeStr(m.mode).slice(0, 120),
+                  text: preserveContent ? m.text : m.text.slice(0, 8000),
+                  mode: preserveContent ? safeStr(m.mode) : safeStr(m.mode).slice(0, 120),
                   ts: safeNonNeg(m.ts, 0)
                 };
                 if (m.offline === true) entry.offline = true;
@@ -461,9 +553,35 @@
 
         const validGoals = new Set(['', 'logic', 'bias', 'decision', 'heritage']);
         const rawOb = isObj(parsed.onboarding) ? parsed.onboarding : {};
+        const validF10Stances = new Set(['', 'buy', 'skeptical', 'unsure']);
+        const validF10Checks = new Set(['control_group', 'sample_bias', 'subjective_measure', 'natural_fallacy']);
+        let cleanFirst10 = null;
+        if (isObj(rawOb.first10)) {
+          const f = rawOb.first10;
+          const rawStep = Math.round(Number(f.step));
+          const step = Number.isInteger(rawStep) ? Math.max(1, Math.min(4, rawStep)) : 1;
+          const checks = Array.isArray(f.checks)
+            ? Array.from(new Set(f.checks.filter(c => typeof c === 'string' && validF10Checks.has(c))))
+            : [];
+          cleanFirst10 = {
+            step,
+            stance: safeEnum(f.stance, validF10Stances, ''),
+            initConf: safeConf(f.initConf, 70),
+            reason: safeStr(f.reason, '', preserveContent ? 4000 : 1200),
+            checks,
+            selfCritique: safeStr(f.selfCritique, '', preserveContent ? 4000 : 1200),
+            changeCondition: safeStr(f.changeCondition, '', preserveContent ? 4000 : 1200),
+            postConf: safeConf(f.postConf, 60),
+            conclusion: safeStr(f.conclusion, '', preserveContent ? 4000 : 1200),
+            completed: !!f.completed,
+            completedAt: safeNonNeg(f.completedAt, 0),
+            sentToJournal: !!f.sentToJournal
+          };
+        }
         merged.onboarding = {
           goal: safeEnum(rawOb.goal, validGoals, ''),
-          done: !!rawOb.done
+          done: !!rawOb.done,
+          first10: cleanFirst10
         };
         merged.schemaVersion = this.SCHEMA_VERSION;
         merged._savedAt = safeNonNeg(parsed._savedAt, 0);
@@ -474,7 +592,8 @@
         const validChChoices = new Set(['', 'valid_check', 'invalid']);
         merged.challengeProgress = {};
         if (isObj(parsed.challengeProgress)) {
-          Object.entries(parsed.challengeProgress).slice(0, maxItems).forEach(([k, v]) => {
+          const chEntries = Object.entries(parsed.challengeProgress);
+          (preserveContent ? chEntries : chEntries.slice(0, maxItems)).forEach(([k, v]) => {
             if (!isSafeKey(k) || !/^[a-zA-Z0-9_-]{1,64}$/.test(k) || !isObj(v)) return;
             const cleanAssign = {};
             if (isObj(v.counterAssignment)) {
@@ -498,26 +617,30 @@
         merged.calibrationAnswers = {};
         if (isObj(parsed.calibrationAnswers)) {
           const validCalConfs = new Set([50, 60, 70, 80, 90, 99]);
-          Object.entries(parsed.calibrationAnswers).slice(0, 100).forEach(([k, v]) => {
+          const calQMap = this.getCalibrationQuestionMap();
+          const calEntries = Object.entries(parsed.calibrationAnswers);
+          (preserveContent ? calEntries : calEntries.slice(0, 100)).forEach(([k, v]) => {
             if (!isSafeKey(k) || !/^[a-zA-Z0-9_-]{1,64}$/.test(k) || !isObj(v)) return;
+            if (!calQMap.has(k)) return;
             const rawConfNum = (v.conf === null || v.conf === undefined || v.conf === '') ? NaN : Number(v.conf);
             const rawConf = Number.isFinite(rawConfNum) ? Math.round(rawConfNum) : NaN;
-            if (!validCalConfs.has(rawConf) && source === 'import') {
+            if (!validCalConfs.has(rawConf) && (source === 'import' || source === 'backup')) {
               droppedCalConf++;
               return;
             }
             const conf = validCalConfs.has(rawConf) ? rawConf : safeConf(v.conf, 70);
-            const ans = !!v.answer;
-            const correct = !!v.correct;
-            const p = Math.max(0.5, Math.min(0.99, conf / 100));
-            const y = correct ? 1 : 0;
-            const brier = Math.round(((p - y) ** 2) * 10000) / 10000;
-            merged.calibrationAnswers[k] = {
-              answer: ans,
+            const scored = this.evaluateCalibrationAnswer(k, {
+              answer: !!v.answer,
               conf,
-              correct,
-              brier,
               ts: safeNonNeg(v.ts, 0)
+            }, calQMap);
+            if (!scored) return;
+            merged.calibrationAnswers[k] = {
+              answer: scored.answer,
+              conf: scored.conf,
+              correct: scored.correct,
+              brier: scored.brier,
+              ts: scored.ts
             };
           });
         }
@@ -567,9 +690,10 @@
         }
 
         this.syncCompetencyEvidence(merged);
-        if (source === 'import' && (truncatedLists.length > 0 || droppedCalConf > 0)) {
+        if ((source === 'import' || source === 'backup') && (truncatedLists.length > 0 || largeLists.length > 0 || droppedCalConf > 0)) {
           const parts = [];
           if (truncatedLists.length > 0) parts.push(`Đã cắt giới hạn nhập (tối đa ${maxItems}/danh sách): ${truncatedLists.join('; ')}.`);
+          if (largeLists.length > 0) parts.push(`Danh sách vượt mốc tham chiếu ${maxItems} mục (${largeLists.join('; ')}) — đã giữ nguyên toàn bộ dữ liệu trong giới hạn tệp 5 MB.`);
           if (droppedCalConf > 0) parts.push(`Đã loại ${droppedCalConf} mục hiệu chỉnh có mức tự tin (conf) ngoài tập hợp lệ {50, 60, 70, 80, 90, 99}.`);
           if (typeof this._emit === 'function') this._emit('store:notify', { msg: parts.join(' ') });
         }

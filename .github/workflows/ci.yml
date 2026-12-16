@@ -23,11 +23,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run zero-dependency release gate checks
-        run: node scripts/verify-release.mjs
-
-      - name: Run zero-dependency core test suite
-        run: node tests/run-tests.js
+      - name: Run zero-dependency regression suite (10 suites)
+        run: npm run test:regression
 
       - name: Install devDependencies for lint & typecheck
         run: npm install --no-audit --no-fund
